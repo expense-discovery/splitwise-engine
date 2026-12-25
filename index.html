@@ -831,55 +831,10 @@ input[type=range]{
 
   <!-- 11. RUN IT LIVE -->
   <section id="run">
-    <h2>Run it yourself</h2>
-    <p class="sub">Upload a file or paste comments. The engine cleans, tags, checks and ranks them. Up to 60 are sent to Google Gemini, so leave out names and private details. This short demo tags context and barrier only and was not hand-validated.</p>
-
-    <div class="card" style="margin-bottom:16px">
-      <div style="font-size:14px;font-weight:600;color:var(--navy);margin-bottom:8px">CSV or Excel with a text column, or a text file</div>
-      <label for="runFile" style="display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--card-alt);border:1px solid var(--line);border-radius:10px;cursor:pointer">
-        <span class="ctrl" style="background:#fff;pointer-events:none">&#8679; Upload</span>
-        <span id="runFileLabel" style="font-size:13.5px;color:var(--mut)">200MB per file &bull; CSV, XLSX, TXT</span>
-      </label>
-      <input type="file" id="runFile" accept=".csv,.xlsx,.xls,.txt" onchange="handleRunFile(event)" style="display:none">
-      <div id="runColWrap" style="display:none;margin-top:10px;align-items:center;gap:8px;font-size:13px;color:var(--mut)">
-        <label for="runColSelect" style="font-weight:600;color:var(--navy)">CSV text column:</label>
-        <select id="runColSelect" class="ctrl" onchange="applyCsvColumn()"></select>
-      </div>
-
-      <div style="font-size:14px;font-weight:600;color:var(--navy);margin:16px 0 8px">Or paste, one per line (examples are made up)</div>
-      <textarea id="runText" rows="5" style="width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:14.5px/1.5 system-ui,-apple-system,sans-serif;background:var(--card-alt);color:var(--ink)">We settle all flat bills only at the end of the month
-I paid on UPI but the app still shows that I owe
-The total it says I owe does not match my own calculation
-I feel shy asking my friend for his share</textarea>
-
-      <div class="controls-row" style="margin:14px 0 0">
-        <button type="button" class="ctrl on" style="background:#156b4d;border-color:#156b4d;color:#fff;padding:10px 18px" onclick="runPreviewTag()">Run the engine</button>
-        <button type="button" class="ctrl" onclick="clearRun()">Clear</button>
-        <a class="ctrl" style="text-decoration:none;margin-left:auto" target="_blank" rel="noopener" href="https://splitwise-discovery-engine-c8gybvrx48yhoze3muofqb.streamlit.app/">Open Gemini live app &rarr;</a>
-      </div>
-      <p id="runStatus" style="font-size:13px;color:var(--mut);margin:10px 0 0">Up to 60 lines are previewed locally without an API key; live runs are not saved.</p>
-    </div>
-
-    <div class="card alt">
-      <h3>Results</h3>
-      <div class="wide">
-        <table>
-          <thead>
-            <tr><th>Text</th><th>Context</th><th>Barrier</th></tr>
-          </thead>
-          <tbody id="runOut">
-            <tr><td colspan="3" style="color:var(--mut)">Click <strong>Run the engine</strong> to tag the sample lines above or upload a file.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <details style="margin-top:16px">
-      <summary>Prefer the embedded Streamlit app? Expand live iframe</summary>
-      <p style="font-size:13px;color:var(--mut);margin:10px 0">Kept here for convenience. If the Streamlit app is asleep or blocked by browser settings, use the button above to open it in a new tab.</p>
-      <iframe title="Live engine" src="https://splitwise-discovery-engine-c8gybvrx48yhoze3muofqb.streamlit.app/?embed=true&view=run" style="width:100%;height:780px;border:1px solid var(--line);border-radius:12px;background:var(--card)"></iframe>
-    </details>
-  </section>
+<h2>Run it on your own feedback</h2>
+<p class="sub">Upload a file or paste comments. Gemini tags them and the seven steps run together.</p>
+<iframe title="Live engine" src="https://splitwise-discovery-engine-c8gybvrx48yhoze3muofqb.streamlit.app/?embed=true&view=run" style="width:100%;height:1400px;border:1px solid var(--line);border-radius:12px"></iframe>
+</section>
 
 </main>
 
