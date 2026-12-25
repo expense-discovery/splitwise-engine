@@ -1,0 +1,1416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Splitwise Discovery Engine</title>
+<style>
+:root{
+  --navy:#13263d;
+  --slate:#2b4c72;
+  --slate-light:#4a6d96;
+  --slate-soft:#d9e2ec;
+  --bg:#e6ebf1;
+  --card:#f4f7fa;
+  --card-alt:#eef2f7;
+  --line:#c5d0dc;
+  --ink:#142233;
+  --mut:#4f6073;
+  --bar-named:#2b4c72;
+  --bar-other:#6d8299;
+  --bar-none:#a7b6c6;
+  --warn-bg:#f5eee4;
+  --warn-border:#c99c62;
+  --warn-ink:#5c4322;
+  --fail-bg:#f6eae7;
+  --fail-border:#c88b7f;
+  --fail-ink:#5f2c22;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:15.5px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+/* Top header & scope toggle */
+.topbar{
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:var(--navy);
+  color:#f0f4f8;
+  border-bottom:1px solid #223b59;
+  box-shadow:0 2px 10px rgba(19,38,61,.18);
+}
+.topbar-inner{
+  max-width:1240px;
+  margin:0 auto;
+  padding:12px 20px 10px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.brand{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.brand strong{
+  font-size:17px;
+  letter-spacing:.01em;
+  color:#fff;
+}
+.brand span{
+  font-size:12px;
+  color:#b6c6d9;
+}
+.scope-toggle{
+  display:inline-flex;
+  background:#1c3554;
+  border:1px solid #33537a;
+  border-radius:999px;
+  padding:3px;
+  gap:4px;
+}
+.scope-toggle button{
+  border:none;
+  background:transparent;
+  color:#c8d6e6;
+  padding:6px 14px;
+  border-radius:999px;
+  font:600 13px/1.2 system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  transition:background .15s,color .15s;
+  white-space:nowrap;
+}
+.scope-toggle button.active{
+  background:#eef3f8;
+  color:var(--navy);
+}
+nav.tabs{
+  max-width:1240px;
+  margin:0 auto;
+  padding:0 20px 10px;
+  display:flex;
+  gap:6px;
+  overflow-x:auto;
+  scrollbar-width:thin;
+}
+nav.tabs a{
+  color:#cad7e6;
+  text-decoration:none;
+  font-size:13px;
+  font-weight:600;
+  padding:6px 12px;
+  border-radius:999px;
+  border:1px solid transparent;
+  white-space:nowrap;
+  transition:all .15s;
+}
+nav.tabs a:hover{
+  background:#1e3a5b;
+  color:#fff;
+}
+nav.tabs a.on{
+  background:var(--slate-light);
+  color:#fff;
+  border-color:#6d8eb5;
+}
+
+/* Main container */
+main{
+  max-width:1240px;
+  margin:0 auto;
+  padding:24px 20px 60px;
+}
+section{display:none}
+section.show{display:block}
+h1{
+  font-size:clamp(26px,4vw,40px);
+  line-height:1.15;
+  margin:0 0 10px;
+  color:var(--navy);
+}
+h2{
+  font-size:clamp(20px,2.5vw,26px);
+  line-height:1.25;
+  margin:0 0 6px;
+  color:var(--navy);
+}
+h3{
+  font-size:16px;
+  margin:0 0 8px;
+  color:var(--navy);
+}
+p.sub{
+  color:var(--mut);
+  margin:0 0 20px;
+  max-width:78ch;
+}
+.fixed-badge{
+  display:inline-block;
+  font-size:11.5px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  background:var(--slate-soft);
+  color:var(--navy);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:2px 9px;
+  vertical-align:middle;
+  margin-left:6px;
+}
+.scope-badge{
+  display:inline-block;
+  font-size:11.5px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  background:var(--slate);
+  color:#fff;
+  border-radius:999px;
+  padding:2px 9px;
+  vertical-align:middle;
+  margin-left:6px;
+}
+.pill{
+  display:inline-block;
+  background:var(--slate-soft);
+  color:var(--navy);
+  font-weight:700;
+  font-size:13px;
+  border-radius:999px;
+  padding:5px 14px;
+  border:1px solid var(--line);
+}
+
+/* Grids & Cards */
+.hero{
+  display:grid;
+  grid-template-columns:1.15fr .85fr;
+  gap:24px;
+  align-items:start;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  gap:14px;
+}
+.grid-2{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:16px;
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:18px;
+}
+.card.alt{background:var(--card-alt)}
+.card.warn{
+  background:var(--warn-bg);
+  border-color:var(--warn-border);
+  color:var(--warn-ink);
+}
+.card.fail{
+  background:var(--fail-bg);
+  border-color:var(--fail-border);
+  color:var(--fail-ink);
+}
+.num{
+  font-size:44px;
+  font-weight:800;
+  line-height:1.05;
+  color:var(--slate);
+  display:block;
+  margin-bottom:6px;
+}
+.card a{color:var(--slate);font-weight:700}
+.banner{
+  background:var(--navy);
+  color:#f0f4f8;
+  border-radius:var(--radius);
+  padding:24px;
+  margin-top:24px;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+  gap:14px;
+}
+.banner h2{color:#fff;margin:2px 0 0}
+.banner small{color:#b6c6d9}
+.banner a{
+  background:#eef3f8;
+  color:var(--navy);
+  text-decoration:none;
+  font-weight:700;
+  padding:10px 18px;
+  border-radius:8px;
+}
+
+/* Controls & Buttons */
+button.ctrl, select.ctrl{
+  font:600 13.5px/1.2 system-ui,-apple-system,sans-serif;
+  border:1px solid var(--line);
+  background:var(--card);
+  color:var(--ink);
+  border-radius:8px;
+  padding:8px 12px;
+  cursor:pointer;
+}
+button.ctrl.on{
+  background:var(--slate);
+  border-color:var(--slate);
+  color:#fff;
+}
+.controls-row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px;
+  margin-bottom:16px;
+}
+.controls-row label{
+  font-size:13px;
+  font-weight:600;
+  color:var(--mut);
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+
+/* Legend */
+.legend{
+  display:flex;
+  flex-wrap:wrap;
+  gap:16px;
+  font-size:13px;
+  color:var(--mut);
+  margin-bottom:14px;
+}
+.legend span{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.dot{
+  width:12px;
+  height:12px;
+  border-radius:3px;
+  display:inline-block;
+}
+
+/* Bars */
+.bar-btn{
+  display:grid;
+  grid-template-columns:230px 1fr 125px;
+  gap:12px;
+  align-items:center;
+  width:100%;
+  text-align:left;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:10px 14px;
+  margin-bottom:8px;
+  cursor:pointer;
+  font:inherit;
+  color:var(--ink);
+  transition:border-color .15s,background .15s;
+}
+.bar-btn:hover,.bar-btn.on{
+  border-color:var(--slate);
+  background:var(--slate-soft);
+}
+.bar-track{
+  width:100%;
+  height:14px;
+  background:#dce3ec;
+  border-radius:7px;
+  overflow:hidden;
+}
+.bar-fill{
+  height:100%;
+  border-radius:7px;
+  display:block;
+  background:var(--bar-named);
+}
+.bar-fill.other{background:var(--bar-other)}
+.bar-fill.none{background:var(--bar-none)}
+.bar-meta{
+  text-align:right;
+  font-size:13px;
+  font-weight:700;
+  color:var(--navy);
+  white-space:nowrap;
+}
+
+/* Dumbbell chart */
+.db-row{
+  display:grid;
+  grid-template-columns:190px 1fr 98px;
+  gap:12px;
+  align-items:center;
+  margin:14px 0;
+  font-size:13.5px;
+}
+.db-track{
+  position:relative;
+  height:16px;
+}
+.db-track u{
+  position:absolute;
+  top:7px;
+  height:2px;
+  background:#9fb0c4;
+}
+.db-track i{
+  position:absolute;
+  top:1px;
+  width:14px;
+  height:14px;
+  margin-left:-7px;
+  border-radius:50%;
+  border:3px solid var(--slate-light);
+  background:var(--card);
+}
+.db-track i.unhappy{
+  background:var(--navy);
+  border-color:var(--navy);
+}
+
+/* Pipeline step cards */
+#sb{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(135px,1fr));
+  gap:10px;
+  margin-bottom:18px;
+}
+#sb button{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  text-align:left;
+  padding:14px;
+  border-radius:12px;
+  min-height:175px;
+  border:1px solid var(--line);
+  background:var(--card);
+  color:var(--ink);
+  cursor:pointer;
+}
+#sb button.on{
+  background:var(--slate-soft);
+  border:2px solid var(--slate);
+}
+#sb em{
+  font-style:normal;
+  background:var(--navy);
+  color:#fff;
+  border-radius:50%;
+  width:28px;
+  height:28px;
+  display:grid;
+  place-items:center;
+  font-size:13px;
+  font-weight:700;
+  margin-bottom:10px;
+}
+#sb big{
+  font-size:26px;
+  font-weight:800;
+  color:var(--slate);
+  margin-top:6px;
+}
+#sb small{
+  margin-top:auto;
+  color:var(--mut);
+  font-weight:600;
+  font-size:12px;
+}
+
+/* Details / Q&A */
+details{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:14px 18px;
+  margin-bottom:8px;
+}
+summary{
+  cursor:pointer;
+  font-weight:700;
+  color:var(--navy);
+}
+.tag{
+  float:right;
+  font-weight:600;
+  font-size:12px;
+  background:var(--slate-soft);
+  color:var(--navy);
+  border-radius:999px;
+  padding:2px 10px;
+}
+
+/* Tables */
+.wide{
+  overflow-x:auto;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  background:var(--card);
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:14px;
+}
+th{
+  background:var(--slate-soft);
+  color:var(--navy);
+  font-weight:700;
+  text-align:left;
+  padding:10px 12px;
+  border-bottom:1px solid var(--line);
+  white-space:nowrap;
+}
+td{
+  padding:9px 12px;
+  border-bottom:1px solid #d8e0e8;
+  text-align:left;
+  vertical-align:top;
+}
+tr:last-child td{border-bottom:none}
+tr.mismatch td{background:#f5ebe8}
+.warn-pill{
+  display:inline-block;
+  font-size:11px;
+  font-weight:700;
+  background:var(--warn-bg);
+  color:var(--warn-ink);
+  border:1px solid var(--warn-border);
+  border-radius:999px;
+  padding:1px 8px;
+  margin-left:4px;
+}
+input[type=range]{
+  accent-color:var(--slate);
+  width:100%;
+  max-width:130px;
+}
+
+@media(max-width:860px){
+  .hero{grid-template-columns:1fr}
+  .bar-btn,.db-row{grid-template-columns:1fr}
+  .bar-meta{text-align:left}
+  .tag{float:none;display:inline-block;margin-left:8px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <strong>Splitwise Discovery Engine</strong>
+      <span>Evidence log and data explorer &middot; Student project, not affiliated with Splitwise</span>
+    </div>
+    <div class="scope-toggle" role="group" aria-label="Corpus scope">
+      <button type="button" id="btnShared" onclick="setScope('shared')">Shared expenses (332)</button>
+      <button type="button" id="btnAll" class="active" onclick="setScope('all')">All items (573)</button>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#overview">Start here</a>
+    <a href="#steps">The pipeline</a>
+    <a href="#sources">Data trail</a>
+    <a href="#questions">Nine questions</a>
+    <a href="#barriers">Friction map</a>
+    <a href="#contrasts">Group contrasts</a>
+    <a href="#rank">What to tackle</a>
+    <a href="#blindspots">Blind spots</a>
+    <a href="#check">Trust check</a>
+    <a href="#limits">Boundaries</a>
+    <a href="#run">Run it live</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- 1. START HERE -->
+  <section id="overview">
+    <div class="hero">
+      <div class="card">
+        <p class="pill">Goal: settle more shared expenses within 7 days</p>
+        <h1 style="margin-top:12px">Adding, trusting and recording expenses cause friction. Why money stays unpaid is still unknown.</h1>
+        <p class="sub">AI tagged 573 India-linked reviews and comments, and 60 were checked by hand. Use the top toggle to switch between <strong>Shared expenses (332)</strong> and <strong>All items (573)</strong> in the charts.</p>
+        <p style="font-size:13.5px;color:var(--mut);margin:0">Hard Part 2 constraints (not proposed here): no automated reminders or nudges, no monetary incentives/rewards/gamification, and no changes to how payments or UPI work.</p>
+      </div>
+      <div class="card alt">
+        <h2>Unhappy vs happy reviewers <span class="scope-badge" id="ovDbScope">All items</span></h2>
+        <p class="sub" style="margin-bottom:10px">Share of rated reviews naming each barrier (1&ndash;3&#9733; vs 4&ndash;5&#9733;).</p>
+        <div id="ovDb"></div>
+        <small style="color:var(--mut)">&#9675; 4&ndash;5 stars (happy) &nbsp;&nbsp; &#9679; 1&ndash;3 stars (unhappy) &nbsp;&nbsp; (Unrated YouTube comments excluded from star split)</small>
+      </div>
+    </div>
+
+    <h2 style="margin-top:30px">Three things to know <span class="scope-badge" id="ovCardsScope">All items</span></h2>
+    <div class="grid" id="ovCards"></div>
+
+    <div class="banner">
+      <div>
+        <small>Highest-scoring opportunity with current slider settings (fixed to shared-expense reach)</small>
+        <h2 id="topOpp">Loading...</h2>
+      </div>
+      <a href="#rank">Open What to tackle &rarr;</a>
+    </div>
+  </section>
+
+  <!-- 2. THE PIPELINE -->
+  <section id="steps">
+    <h2>Seven steps from public posts to opportunities <span class="fixed-badge">all items</span></h2>
+    <p class="sub">Click a step to see what code/AI did and what a person did.</p>
+    <div id="sb"></div>
+    <div class="card" id="st"></div>
+  </section>
+
+  <!-- 3. DATA TRAIL -->
+  <section id="sources">
+    <h1>573 items from 3 sources <span class="fixed-badge">all items</span></h1>
+    <p class="sub">No logged-in pages. Google Play rows (93,645 scanned; 72 kept) were collected via a public scraper without login and filtered on money clues such as &#8377; or UPI.</p>
+    <div class="hero">
+      <div class="card">
+        <span class="num">573</span>
+        <p style="margin-top:0;color:var(--mut)">items kept, by source</p>
+        <div class="bar-btn" style="cursor:default;grid-template-columns:180px 1fr 70px">
+          <span>Apple App Store, India</span>
+          <span class="bar-track"><i class="bar-fill" style="width:100%"></i></span>
+          <span class="bar-meta">456 (79.6%)</span>
+        </div>
+        <div class="bar-btn" style="cursor:default;grid-template-columns:180px 1fr 70px">
+          <span>Google Play (IN clue)</span>
+          <span class="bar-track"><i class="bar-fill" style="width:15.8%"></i></span>
+          <span class="bar-meta">72 (12.6%)</span>
+        </div>
+        <div class="bar-btn" style="cursor:default;grid-template-columns:180px 1fr 70px">
+          <span>YouTube comments</span>
+          <span class="bar-track"><i class="bar-fill" style="width:9.9%"></i></span>
+          <span class="bar-meta">45 (7.9%)</span>
+        </div>
+      </div>
+      <div class="card alt">
+        <h3>Left out</h3>
+        <p><strong>&times; Reddit, social media and blogs</strong><br><small style="color:var(--mut)">Not collected for this dataset.</small></p>
+        <p><strong>&times; 10,206 app reviews</strong><br><small style="color:var(--mut)">No India clue in the text, so location could not be judged.</small></p>
+        <p><strong>&times; 559 YouTube comments</strong><br><small style="color:var(--mut)">539 were not relevant and 20 had no India clue.</small></p>
+        <p><strong>&times; Other Google Pay and PhonePe reviews</strong><br><small style="color:var(--mut)">Only reviews mentioning splitting or owed money were kept by the script.</small></p>
+        <p style="margin-bottom:0"><strong>&times; A 41-item web search sample</strong><br><small style="color:var(--mut)">Mostly non-Indian and included vendor blogs, so it was not counted.</small></p>
+      </div>
+    </div>
+
+    <h2 style="margin-top:28px">Full source table <span class="fixed-badge">all items</span></h2>
+    <div class="wide">
+      <table>
+        <thead>
+          <tr><th>Source</th><th>What it is</th><th>How accessed</th><th>Dates of kept items</th><th>Seen</th><th>Kept</th><th>Known bias</th></tr>
+        </thead>
+        <tbody id="full"></tbody>
+      </table>
+    </div>
+
+    <h2 style="margin-top:24px">App reviews kept, by app <span class="fixed-badge">all items</span></h2>
+    <div class="wide">
+      <table>
+        <thead><tr><th>Store</th><th>App</th><th>Kept</th></tr></thead>
+        <tbody id="src"></tbody>
+      </table>
+    </div>
+
+    <h2 style="margin-top:28px">Public context on Splitwise <span class="fixed-badge">background only</span></h2>
+    <p class="sub">None of this is counted in the 573 items.</p>
+    <div class="grid">
+      <div class="card"><span class="num">Tens of millions</span>of users, as stated by Splitwise in 2021.
+        <details style="margin-top:10px"><summary>Source</summary><p><a target="_blank" rel="noopener" href="https://www.prnewswire.com/news-releases/splitwise-raises-20mm-in-series-a-funding-led-by-insight-partners-301278863.html">Splitwise Series A press release, 2021</a>. Not a current figure.</p></details>
+      </div>
+      <div class="card"><span class="num">$90B</span>shared or managed since 2011, by Splitwise&rsquo;s 2021 estimate.
+        <details style="margin-top:10px"><summary>Source</summary><p><a target="_blank" rel="noopener" href="https://www.technologyforyou.org/splitwise-raises-20m-series-a-to-help-everyone-in-the-world-divvy-expenses/">Report on the 2021 funding round</a>.</p></details>
+      </div>
+      <div class="card"><span class="num">3 a day</span>free expense limit quoted in support emails in 2023. Other reports say up to 4 or 5.
+        <details style="margin-top:10px"><summary>Source</summary><p><a target="_blank" rel="noopener" href="https://dolio.org/compare/splitwise-free-plan-limits">Dolio comparison page</a>. Current number may differ.</p></details>
+      </div>
+      <div class="card"><span class="num">Outside</span>the app is where Splitwise left money transfer, per the 2021 report.
+        <details style="margin-top:10px"><summary>Source</summary><p><a target="_blank" rel="noopener" href="https://www.technologyforyou.org/splitwise-raises-20m-series-a-to-help-everyone-in-the-world-divvy-expenses/">Report on the 2021 funding round</a>.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. NINE QUESTIONS -->
+  <section id="questions">
+    <h2>Nine discovery questions <span class="fixed-badge">all items</span></h2>
+    <p class="sub">Each answer shows evidence strength from the full 573-item corpus. Examples come from items tagged for each topic.</p>
+    <div id="qa"></div>
+  </section>
+
+  <!-- 5. FRICTION MAP -->
+  <section id="barriers">
+    <h2>Friction map <span class="scope-badge" id="fmScopeBadge">All items</span></h2>
+    <p class="sub">Barrier categories were set in advance (no AI-discovered new themes, no praise tags). Filter by journey stage and source. Click any bar to view example quotes.</p>
+
+    <div class="controls-row">
+      <label>Journey stage:
+        <select class="ctrl" id="fmStage" onchange="renderFrictionMap()"></select>
+      </label>
+      <label>Source:
+        <select class="ctrl" id="fmSource" onchange="renderFrictionMap()"></select>
+      </label>
+      <span id="fmTotal" style="font-size:13.5px;font-weight:700;color:var(--navy);margin-left:auto"></span>
+    </div>
+
+    <div class="legend">
+      <span><i class="dot" style="background:var(--bar-named)"></i> Barrier named</span>
+      <span><i class="dot" style="background:var(--bar-other)"></i> Other</span>
+      <span><i class="dot" style="background:var(--bar-none)"></i> None</span>
+    </div>
+
+    <div id="fmBars"></div>
+
+    <h3 style="margin-top:24px" id="fmQuoteTitle">Example quotes</h3>
+    <div id="fmQuotes" class="grid"></div>
+  </section>
+
+  <!-- 6. GROUP CONTRASTS -->
+  <section id="contrasts">
+    <h2>Group contrasts <span class="scope-badge" id="gcScopeBadge">All items</span></h2>
+    <p class="sub">Compare barrier rates across star ratings, group types, and sources. Any subgroup with fewer than 20 items is flagged.</p>
+
+    <div class="controls-row" role="group" aria-label="Contrast view">
+      <button type="button" class="ctrl on" id="gcBtnRating" onclick="setContrastView('rating')">4&ndash;5&#9733; vs 1&ndash;3&#9733; by barrier</button>
+      <button type="button" class="ctrl" id="gcBtnGroup" onclick="setContrastView('group')">By group type</button>
+      <button type="button" class="ctrl" id="gcBtnSource" onclick="setContrastView('source')">By source</button>
+    </div>
+
+    <div id="gcContent"></div>
+
+    <h3 style="margin-top:28px">Corpus profile snapshot <span class="scope-badge" id="gcProfileScope">All items</span></h3>
+    <p class="sub" style="margin-bottom:12px">Context, journey stage, group type, and source are computed from the item-level tags. Who paid, settlement method, and speed are fixed to <strong>all items</strong> because those fields are not in the item-level data.</p>
+    <div class="grid" id="gcProfile"></div>
+  </section>
+
+  <!-- 7. WHAT TO TACKLE -->
+  <section id="rank">
+    <h2>What to tackle <span class="fixed-badge">all items &middot; shared-expense reach</span></h2>
+    <p class="sub">Score = reach &times; impact &times; confidence &divide; 5 &divide; effort. Reach is counted from shared-expense items. Sliders are judgement &mdash; move them to test whether the order holds.</p>
+    <div class="wide">
+      <table>
+        <thead>
+          <tr><th>Opportunity</th><th>Reach (shared)</th><th>Impact</th><th>Confidence</th><th>Effort</th><th>Score</th></tr>
+        </thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 8. BLIND SPOTS -->
+  <section id="blindspots">
+    <h2>Blind spots &amp; complaint bias <span class="fixed-badge">all items</span></h2>
+    <p class="sub">Public reviews over-represent frustration and rarely record fast, uneventful settlements. There is no re-weighting to real store ratings in this analysis.</p>
+
+    <div class="grid">
+      <div class="card">
+        <span class="num">196 / 228</span>
+        <strong>Happy reviews (4&ndash;5&#9733;) name no barrier</strong>
+        <p style="margin:6px 0 0;color:var(--mut);font-size:14px">86.0% of 4&ndash;5 star rated reviews list no barrier tag (none).</p>
+      </div>
+      <div class="card">
+        <span class="num">139 / 300</span>
+        <strong>Unhappy reviews (1&ndash;3&#9733;) name no barrier</strong>
+        <p style="margin:6px 0 0;color:var(--mut);font-size:14px">46.3% of 1&ndash;3 star rated reviews also list no barrier tag.</p>
+      </div>
+      <div class="card">
+        <span class="num">8 vs 56</span>
+        <strong>Quick vs slow settlement mentions</strong>
+        <p style="margin:6px 0 0;color:var(--mut);font-size:14px">509 of 573 items never mention how fast money was settled.</p>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:18px">
+      <div class="card alt">
+        <h3>Complaint bias</h3>
+        <p style="margin:0">Users hit by a paywall, daily entry cap, or suspected balance error are far more motivated to write a review than users who split dinner and settle quietly. Counting mentions without noting star ratings exaggerates loud complaints like the daily entry limit (126 items).</p>
+      </div>
+      <div class="card alt">
+        <h3>Quiet settlers</h3>
+        <p style="margin:0">Expenses that settle smoothly within 7 days leave almost no trace in public app stores. Only 8 of 573 items describe a quick settlement, so public data cannot explain what makes fast settlers succeed.</p>
+      </div>
+      <div class="card">
+        <h3>What was done</h3>
+        <ul style="margin:0;padding-left:18px">
+          <li>Compared 4&ndash;5&#9733; vs 1&ndash;3&#9733; reviews separately instead of pooling ratings blindly.</li>
+          <li>Separated <code>340 'none'</code> from <code>12 'other'</code> barrier tags instead of bundling all 352 as &ldquo;no barrier.&rdquo;</li>
+          <li>Flagged personal loans (40 of 46 <code>debtor_delays_or_avoids</code> items) so they did not distort shared-expense findings.</li>
+          <li>Marked unanswered brief questions explicitly as &ldquo;Not answered&rdquo; rather than inventing conclusions.</li>
+        </ul>
+      </div>
+      <div class="card warn">
+        <h3>What risk remains</h3>
+        <ul style="margin:0;padding-left:18px">
+          <li>No re-weighting to real store ratings was performed; the dataset reflects collected items as-is.</li>
+          <li>79.6% (456/573) of items are Splitwise Apple App Store reviews, so Android, competitor apps, and non-app behavior remain under-represented.</li>
+          <li>No Reddit discussions were collected.</li>
+          <li>Primary interviews with both quick and slow settlers are still required before claiming causes.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. TRUST CHECK -->
+  <section id="check">
+    <h2>Trust check &amp; AI evidence log <span class="fixed-badge">all items &middot; n = 60 hand-checked</span></h2>
+    <p class="sub">A blind sample of 60 items was labelled by hand without seeing AI tags (using AI-written definitions). Treat these scores as internal consistency, not independent ground truth.</p>
+
+    <div class="grid">
+      <div class="card"><span class="num">86.7%</span><strong>Barrier agreement</strong><p style="margin:4px 0 0;color:var(--mut);font-size:14px">52 of 60 items matched.</p></div>
+      <div class="card"><span class="num">75.0%</span><strong>Context agreement</strong><p style="margin:4px 0 0;color:var(--mut);font-size:14px">45 of 60 items matched (all 15 disagreements were <code>app_only</code> vs <code>shared_expense</code>).</p></div>
+    </div>
+
+    <h3 style="margin-top:24px">Known AI failures &amp; corrections</h3>
+    <div class="grid">
+      <div class="card fail">First answering run returned nine blank answers. Fixed and rerun.</div>
+      <div class="card fail">Two answers rested on personal loans. Replaced.</div>
+      <div class="card fail">Balance doubt cited 1 item though 21 were tagged. Rewritten.</div>
+      <div class="card fail">5 outputs failed the value or quote check. Retried.</div>
+      <div class="card fail">At least 9 of 126 daily-limit items are about other problems.</div>
+    </div>
+
+    <h3 style="margin-top:26px">Human vs AI barrier table <span class="fixed-badge">built from the hand-checked items (n = 60)</span></h3>
+    <p class="sub" style="margin-bottom:10px">Rows = human label, columns = AI label.</p>
+    <div class="wide">
+      <table id="cmTable"></table>
+    </div>
+
+    <h3 style="margin-top:26px">All 60 hand-checked items</h3>
+    <div class="controls-row">
+      <label><input type="checkbox" id="onlyDiff" onchange="renderGold()"> Show only disagreements (barrier or context mismatch)</label>
+      <span id="goldCount" style="font-size:13px;color:var(--mut);margin-left:auto"></span>
+    </div>
+    <div class="wide">
+      <table>
+        <thead>
+          <tr><th>Text</th><th>Barrier: human / AI</th><th>Context: human / AI</th></tr>
+        </thead>
+        <tbody id="gold"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 10. BOUNDARIES -->
+  <section id="limits">
+    <h2>Boundaries &amp; what this cannot tell you <span class="fixed-badge">all items</span></h2>
+    <p class="sub">Explicit scope limits and known data gaps from Part 1.</p>
+    <div class="grid">
+      <div class="card"><strong>No causal proof</strong><p style="margin:6px 0 0;color:var(--mut);font-size:14px">Public reviews cannot show what causes late settlement.</p></div>
+      <div class="card"><strong>Quiet settlers missing</strong><p style="margin:6px 0 0;color:var(--mut);font-size:14px">Quick, trouble-free settlement rarely gets posted (8 quick vs 56 slow).</p></div>
+      <div class="card"><strong>Channel skew</strong><p style="margin:6px 0 0;color:var(--mut);font-size:14px">456 of 573 items (79.6%) are Splitwise Apple App Store reviews; no Reddit discussions were collected.</p></div>
+      <div class="card"><strong>Location proxy</strong><p style="margin:6px 0 0;color:var(--mut);font-size:14px">An India clue in the text (e.g., &#8377; or UPI) does not prove the reviewer&rsquo;s location.</p></div>
+      <div class="card"><strong>Play Store sampling note</strong><p style="margin:6px 0 0;color:var(--mut);font-size:14px">72 items came from a public Google Play scraper (no login) filtered on text clues like &#8377; or UPI across multiple apps, skewing toward money-mentioning reviews.</p></div>
+      <div class="card"><strong>Method limits</strong><p style="margin:6px 0 0;color:var(--mut);font-size:14px">Barrier categories were set in advance. There are no praise tags, no AI-discovered new themes, and no re-weighting to real store ratings. Hand labels used AI-written definitions.</p></div>
+    </div>
+
+    <div class="card alt" style="margin-top:20px">
+      <h3>Recommended next tests (Part 2)</h3>
+      <p style="margin:0">Interview people who settle quickly and people who settle late about their last shared expense. Test the balance-doubt, pay/record-gap, and debtor-delay hypotheses directly. Collect Indian Reddit discussions and expand interviews with both quick and slow settlers.</p>
+    </div>
+  </section>
+
+  <!-- 11. RUN IT LIVE -->
+  <section id="run">
+    <h2>Run it yourself</h2>
+    <p class="sub">Upload a file or paste comments. The engine cleans, tags, checks and ranks them. Up to 60 are sent to Google Gemini, so leave out names and private details. This short demo tags context and barrier only and was not hand-validated.</p>
+
+    <div class="card" style="margin-bottom:16px">
+      <div style="font-size:14px;font-weight:600;color:var(--navy);margin-bottom:8px">CSV or Excel with a text column, or a text file</div>
+      <label for="runFile" style="display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--card-alt);border:1px solid var(--line);border-radius:10px;cursor:pointer">
+        <span class="ctrl" style="background:#fff;pointer-events:none">&#8679; Upload</span>
+        <span id="runFileLabel" style="font-size:13.5px;color:var(--mut)">200MB per file &bull; CSV, XLSX, TXT</span>
+      </label>
+      <input type="file" id="runFile" accept=".csv,.xlsx,.xls,.txt" onchange="handleRunFile(event)" style="display:none">
+      <div id="runColWrap" style="display:none;margin-top:10px;align-items:center;gap:8px;font-size:13px;color:var(--mut)">
+        <label for="runColSelect" style="font-weight:600;color:var(--navy)">CSV text column:</label>
+        <select id="runColSelect" class="ctrl" onchange="applyCsvColumn()"></select>
+      </div>
+
+      <div style="font-size:14px;font-weight:600;color:var(--navy);margin:16px 0 8px">Or paste, one per line (examples are made up)</div>
+      <textarea id="runText" rows="5" style="width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:14.5px/1.5 system-ui,-apple-system,sans-serif;background:var(--card-alt);color:var(--ink)">We settle all flat bills only at the end of the month
+I paid on UPI but the app still shows that I owe
+The total it says I owe does not match my own calculation
+I feel shy asking my friend for his share</textarea>
+
+      <div class="controls-row" style="margin:14px 0 0">
+        <button type="button" class="ctrl on" style="background:#156b4d;border-color:#156b4d;color:#fff;padding:10px 18px" onclick="runPreviewTag()">Run the engine</button>
+        <button type="button" class="ctrl" onclick="clearRun()">Clear</button>
+        <a class="ctrl" style="text-decoration:none;margin-left:auto" target="_blank" rel="noopener" href="https://splitwise-discovery-engine-c8gybvrx48yhoze3muofqb.streamlit.app/">Open Gemini live app &rarr;</a>
+      </div>
+      <p id="runStatus" style="font-size:13px;color:var(--mut);margin:10px 0 0">Up to 60 lines are previewed locally without an API key; live runs are not saved.</p>
+    </div>
+
+    <div class="card alt">
+      <h3>Results</h3>
+      <div class="wide">
+        <table>
+          <thead>
+            <tr><th>Text</th><th>Context</th><th>Barrier</th></tr>
+          </thead>
+          <tbody id="runOut">
+            <tr><td colspan="3" style="color:var(--mut)">Click <strong>Run the engine</strong> to tag the sample lines above or upload a file.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <details style="margin-top:16px">
+      <summary>Prefer the embedded Streamlit app? Expand live iframe</summary>
+      <p style="font-size:13px;color:var(--mut);margin:10px 0">Kept here for convenience. If the Streamlit app is asleep or blocked by browser settings, use the button above to open it in a new tab.</p>
+      <iframe title="Live engine" src="https://splitwise-discovery-engine-c8gybvrx48yhoze3muofqb.streamlit.app/?embed=true&view=run" style="width:100%;height:780px;border:1px solid var(--line);border-radius:12px;background:var(--card)"></iframe>
+    </details>
+  </section>
+
+</main>
+
+<script>
+const D={"qq": {"0": ["I heard about Splitwise from a friend in the US who had used it & I first used it this Jine when I travelled to Uzbekistan with my friend, I found ut very useful as I could convert Uzbeki Som to Indian rupees or any curr", "My umrah trip experience. Splitwise really helped us during our Umrah trip. We just entered the expenses and everything was calculated automatically \u2014 very easy and accurate. Perfect app for group trips and equal expense", "Fantastic Feature. One of the core features that I wanted was the ability to scan bills and assign shares to people. Been using AI chat bots to do this but the new version of the App has this in Pro. Like it legit makes "], "1": ["It would have been easier if the UPI Apps were redirected directly through this app", "would've been better if upi payment was added in it", "Very useful app to avoid hassle of maintaining accounts. would be great if it can be linked to payment platforms like google pay, Paytm etc. even bank transfer (NEFT) would be appreciated."], "3": ["does not track all the payments from upi", "It would have been easier if the UPI Apps were redirected directly through this app", "would've been better if upi payment was added in it"], "5": ["i am a millenial. when we used to trip and share costs, it was always a physical notepad or paper wherein a guy tracks expenses and finally calculate individual expenses. simple, effective and practical. i installed this", "total waste. it won't even tally properly. it just documents everything, we've to calculate in the end. better to use the split feature available in gpay than use this.", "hamko bharso nahi hota iska calculation pe bhai"], "8": ["Have an option to set default currency code. I don't want to set everything as dollar instead rupee", "does not track all the payments from upi", "We adding even one rupee in the split , but monthly subscription was 83 , next time I need to add 83 split with my group"]}, "charts": {"Journey stage": [["adding", 138], ["paying", 54], ["checking", 34], ["waiting", 23], ["recording", 13]], "Group type": [["friends", 69], ["trip", 49], ["flatmates", 6], ["family", 6], ["couple", 3], ["colleagues", 1]], "Who paid": [["paid first", 41], ["owes", 2]], "Settlement method": [["upi", 19], ["in app", 4], ["cash", 1]], "Speed": [["slow", 56], ["quick", 8]], "Context": [["shared expense", 332], ["app only", 189], ["personal loan", 43], ["unrelated", 9]]}, "G": [["Not able to add entries. This app is not letting me add entries in mu iphone 16 tried offloading, reinstalling, everything maybe time to delete now & look for an alternative", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["YouTube comment, counted but not shown", "debtor_delays_or_avoids", "debtor_delays_or_avoids", "personal_loan", "personal_loan"], ["App is no more useful. Used to be a good app", "none", "none", "app_only", "app_only"], ["Awesome. Very good app for recording expenses on a trip with friends.", "none", "none", "shared_expense", "shared_expense"], ["Pro Plan. Forces to register for pro while initial use of app itself & deducts the amount \u20b9999 without prior intimation.", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["From number 1 to 0. Keeping it free would\u2019ve been better", "none", "none", "app_only", "app_only"], ["YouTube comment, counted but not shown", "debtor_delays_or_avoids", "debtor_delays_or_avoids", "personal_loan", "personal_loan"], ["Force user to buy premium. Day by day forcing user to go premium by limiting their main feature, which is to add any expense I suggest to people look for any alternative apps which doesn\u2019t limit their app man feature whi", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["Awesome app. Subscription fees should be lower.. Awesome app. Subscription fees should be lower.", "none", "none", "app_only", "app_only"], ["Difference between total owes amount , expenses added. Both amount is different, expenses added amount total and the total owe amount is different \u2026.. miscalculation \u2026\u2026.i am using the latest aap version on iPhone 12. Dat", "balance_doubt", "balance_doubt", "shared_expense", "shared_expense"], ["Very few instances or expenses we can add in the daily free limit. Very few instances or Daily expenses we can add in the free trial of Splitwise application", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["Integrate all the payment options like Phonepe, Paytm, Bharatpe, Net banking, NEFT etc to ease the settlement process. It's extra effort to make a payment online and then record it as cash payment.", "pay_record_gap", "pay_record_gap", "shared_expense", "shared_expense"], ["Brilliant App. Easy and simple to use Makes finance keeping organised", "none", "none", "app_only", "shared_expense"], ["YouTube comment, counted but not shown", "debtor_delays_or_avoids", "debtor_delays_or_avoids", "personal_loan", "personal_loan"], ["Splitwise was my default app for managing expenses. Splitwise was my default app for managing expenses and splitting with my friends. One fine day splitwise team decided to set a limit on number of expenses a person can ", "entry_blocked", "entry_blocked", "shared_expense", "shared_expense"], ["Forces you to buy pro after day 1. Extortion. Forces you to buy pro after day 1. Extortion", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["YouTube comment, counted but not shown", "debtor_delays_or_avoids", "debtor_delays_or_avoids", "personal_loan", "personal_loan"], ["Useless app. Free version is useless now.", "none", "none", "app_only", "app_only"], ["YouTube comment, counted but not shown", "debtor_delays_or_avoids", "debtor_delays_or_avoids", "personal_loan", "personal_loan"], ["Exemplary App. Very easy to use and free of cost for basic app", "none", "none", "app_only", "app_only"], ["Can only add 4 expenses in a day. Can only add 4 expenses in a day in a free plan", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["Too greedy, not recommended.. Setting a daily limit for transaction count as a pro feature? You\u2019re not that premium nor have the right monopoly of an idea to do that.", "entry_blocked", "none", "app_only", "app_only"], ["Dosto mai kalesh nahi hote", "none", "none", "shared_expense", "shared_expense"], ["Most Under rated app. Best for friend circle", "none", "none", "shared_expense", "shared_expense"], ["Calculate mistakes. 203.3+203.3+125=531.6 but i get total 534.99", "balance_doubt", "balance_doubt", "shared_expense", "shared_expense"], ["Google Pay is a great app. I gave 4 stars instead of 5 because split expenses are difficult to find once the notification disappears. Please add a dedicated Split Expenses section on the home screen to view all groups, p", "none", "entry_blocked", "shared_expense", "shared_expense"], ["I heard about Splitwise from a friend in the US who had used it & I first used it this Jine when I travelled to Uzbekistan with my friend, I found ut very useful as I could convert Uzbeki Som to Indian rupees or any curr", "none", "none", "shared_expense", "shared_expense"], ["Worst app - pwid. seriously, very bad to hear that it is quite embarrassing when you are paying just for the calculator. And someone is asking to add the money over here, you have to pay that doesn\u2019t make any sense!! Ser", "entry_blocked", "entry_blocked", "shared_expense", "shared_expense"], ["Good app. Good app but it could be best. Bucause every time you want to add expenses you have to wait for 10 second for its promotion for joining pro membership.", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["Error in showing expenses. It shows wrong amount of expenses owed to users", "balance_doubt", "balance_doubt", "shared_expense", "shared_expense"], ["Worst marketing. Worst add and only 2 transactions can be added", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["Great App. Easy to use and great experience", "none", "none", "app_only", "app_only"], ["Annoying that the day timings are arbitrary. In the bid to monetise users they\u2019ve set a daily cap, but when the day starts and refreshes is a mystery making it super annoying to use. Disappointing experience", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["Good tool to spilt spending. Good tool but much more functionality can be added like reports, who spent how much can be useful. And if you provide subscriptions 15 days, monthly, quarterly and one time payment instead of", "none", "none", "shared_expense", "shared_expense"], ["YouTube comment, counted but not shown", "debtor_delays_or_avoids", "debtor_delays_or_avoids", "personal_loan", "personal_loan"], ["Rate limiting ruined Splitwise. With rate limiting introduced on Splitwise, the App has lost its charm. 4 entries per day. I mean come on!", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["It should be free to use. It has basic calculation and price is too much", "none", "none", "app_only", "app_only"], ["Still the same. Unable to enter more than 3, different apps available now thanks for the initial days", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["Subscription issue. After payment also , the subscription has not activated. Raise a case but no response.", "entry_blocked", "other", "app_only", "app_only"], ["YouTube comment, counted but not shown", "debtor_delays_or_avoids", "debtor_delays_or_avoids", "personal_loan", "personal_loan"], ["From King app to pawn. The app was the king now its pathetic, all they want your money. Restricting user to add multiple expenses , just pathetic", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["Pretty useless. I can only add three expenses per day and there's no way to mark a transaction as \"archived\" for friends who haven't returned me money in a year.", "entry_blocked", "debtor_delays_or_avoids", "shared_expense", "shared_expense"], ["Used to love this product. Corporate greed has taken over. It\u2019s such a stupidity to limit the daily entry limit to 4 and asking for money. Such a bad move.", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["Zero star rating. Amount mismatch very big gap approx 12000", "balance_doubt", "balance_doubt", "shared_expense", "shared_expense"], ["No benefit. No benefit if you cant even use a trip expanse without pro version. Org really needs to rethink their pro version needs.", "entry_blocked", "entry_blocked", "shared_expense", "shared_expense"], ["Some basic features missing. Please put this basic feature of freezing the scroll. Every-time I go in activities, scroll down, tap on an activity and go back, it takes me to the first activity. It\u2019s really frustrating!!!", "none", "none", "app_only", "app_only"], ["It was better earlier but now I have to wait for 10 seconds for recording each transaction. It was better earlier but now I have to wait for 10 seconds for recording each transaction", "entry_blocked", "entry_blocked", "app_only", "shared_expense"], ["Worst app. Worst app ever didnt even let use it free for one hour completely rubbish", "entry_blocked", "none", "app_only", "app_only"], ["YouTube comment, counted but not shown", "debtor_delays_or_avoids", "debtor_delays_or_avoids", "personal_loan", "personal_loan"], ["need an option to make the payment using UPI like swiggy", "pay_record_gap", "pay_record_gap", "shared_expense", "shared_expense"], ["Bad interface change for group totals. The new interface for group totals is really hard to read. At least give an option to change it back.", "none", "other", "shared_expense", "shared_expense"], ["The pro version doesn\u2019t make sense.. When PhonePe and Google Pay are offering similar and, in some cases, better features, why would someone pay to use Splitwise? If you don\u2019t change your strategy, you\u2019ll gradually lose ", "none", "none", "app_only", "app_only"], ["does not track all the payments from upi", "pay_record_gap", "entry_blocked", "shared_expense", "shared_expense"], ["Please integrate Payment. Integrate payment module. Take it outside the App", "pay_record_gap", "pay_record_gap", "shared_expense", "shared_expense"], ["Great. Excellent app to use for your financial assistance", "none", "none", "app_only", "app_only"], ["No option auto reminder atleast once in a month. No option auto reminder atleast once in a month", "none", "debtor_delays_or_avoids", "shared_expense", "shared_expense"], ["YouTube comment, counted but not shown", "debtor_delays_or_avoids", "debtor_delays_or_avoids", "personal_loan", "personal_loan"], ["YouTube comment, counted but not shown", "none", "none", "shared_expense", "shared_expense"], ["Soon to be has been. Setting a per day transaction limit for non pro users will be the death of this app. Put ads if you need to. But if you think people in one\u2019s group will all upgrade to pro to split the expenses, you\u2019", "entry_blocked", "entry_blocked", "shared_expense", "shared_expense"], ["Best tool. Best tool to divide expenses for any trip or expense spend across all the events", "none", "none", "shared_expense", "shared_expense"]], "src": [["Apple App Store (IN)", "Splitwise", 456], ["Google Play (IN, English)", "Google Pay", 4], ["Google Play (IN, English)", "PhonePe", 2], ["Google Play (IN, English)", "Settle Up", 10], ["Google Play (IN, English)", "Splid", 6], ["Google Play (IN, English)", "Splitwise", 48], ["Google Play (IN, English)", "Tricount", 2]], "ex": {"text": "It would have been easier if the UPI Apps were redirected directly through this app", "quote": "UPI Apps were redirected directly through this app", "context": "shared_expense"}, "dates": ["May 2024 to Dec 2026", "Jul 2012 to Dec 2026", "Sep 2023 to Nov 2026"], "rows": [["shared_expense", "debtor_delays_or_avoids", "paying", "friends", 1, "Google Play"], ["shared_expense", "balance_doubt", "checking", "trip", 1, "Google Play"], ["app_only", "none", "none", "unknown", 1, "Google Play"], ["shared_expense", "balance_doubt", "checking", "unknown", 1, "Google Play"], ["shared_expense", "entry_blocked", "adding", "unknown", 3, "Google Play"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Google Play"], ["app_only", "none", "none", "unknown", 1, "Google Play"], ["shared_expense", "pay_record_gap", "paying", "unknown", 4, "Google Play"], ["shared_expense", "entry_blocked", "adding", "unknown", 2, "Google Play"], ["app_only", "none", "none", "unknown", 1, "Google Play"], ["app_only", "none", "none", "unknown", 1, "Google Play"], ["shared_expense", "pay_record_gap", "paying", "unknown", 4, "Google Play"], ["shared_expense", "none", "adding", "trip", 5, "Google Play"], ["app_only", "none", "none", "unknown", 1, "Google Play"], ["app_only", "none", "none", "unknown", 2, "Google Play"], ["unrelated", "none", "none", "unknown", 1, "Google Play"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Google Play"], ["app_only", "none", "none", "unknown", 1, "Google Play"], ["app_only", "none", "none", "unknown", 1, "Google Play"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Google Play"], ["app_only", "none", "none", "unknown", 5, "Google Play"], ["shared_expense", "none", "none", "friends", 5, "Google Play"], ["personal_loan", "other", "none", "friends", 2, "Google Play"], ["personal_loan", "debtor_delays_or_avoids", "paying", "unknown", 1, "Google Play"], ["app_only", "none", "none", "unknown", 2, "Google Play"], ["app_only", "entry_blocked", "adding", "unknown", 2, "Google Play"], ["shared_expense", "pay_record_gap", "recording", "unknown", 4, "Google Play"], ["app_only", "entry_blocked", "adding", "unknown", 1, "Google Play"], ["app_only", "none", "none", "unknown", 1, "Google Play"], ["app_only", "none", "none", "unknown", 5, "Google Play"], ["app_only", "none", "none", "unknown", 1, "Google Play"], ["shared_expense", "none", "none", "unknown", 1, "Google Play"], ["app_only", "entry_blocked", "adding", "unknown", 1, "Google Play"], ["shared_expense", "pay_record_gap", "paying", "unknown", 5, "Google Play"], ["app_only", "none", "none", "unknown", 2, "Google Play"], ["shared_expense", "pay_record_gap", "paying", "unknown", 2, "Google Play"], ["app_only", "none", "none", "unknown", 5, "Google Play"], ["app_only", "none", "none", "unknown", 5, "Google Play"], ["shared_expense", "pay_record_gap", "recording", "unknown", 3, "Google Play"], ["shared_expense", "pay_record_gap", "paying", "unknown", 5, "Google Play"], ["app_only", "none", "none", "unknown", 1, "Google Play"], ["shared_expense", "entry_blocked", "adding", "unknown", 2, "Google Play"], ["shared_expense", "none", "none", "unknown", 5, "Google Play"], ["shared_expense", "none", "none", "trip", 1, "Google Play"], ["app_only", "none", "none", "unknown", 1, "Google Play"], ["unrelated", "none", "none", "unknown", 5, "Google Play"], ["shared_expense", "none", "none", "unknown", 1, "Google Play"], ["shared_expense", "none", "none", "trip", 2, "Google Play"], ["shared_expense", "balance_doubt", "checking", "unknown", 1, "Google Play"], ["shared_expense", "pay_record_gap", "paying", "unknown", 1, "Google Play"], ["shared_expense", "none", "none", "unknown", 4, "Google Play"], ["shared_expense", "pay_record_gap", "paying", "unknown", 2, "Google Play"], ["shared_expense", "pay_record_gap", "paying", "flatmates", 5, "Google Play"], ["shared_expense", "pay_record_gap", "paying", "unknown", 4, "Google Play"], ["shared_expense", "pay_record_gap", "paying", "unknown", 5, "Google Play"], ["shared_expense", "balance_doubt", "checking", "unknown", 3, "Google Play"], ["shared_expense", "none", "none", "unknown", 4, "Google Play"], ["shared_expense", "entry_blocked", "adding", "trip", 5, "Google Play"], ["shared_expense", "pay_record_gap", "paying", "unknown", 4, "Google Play"], ["shared_expense", "balance_doubt", "checking", "unknown", 4, "Google Play"], ["shared_expense", "none", "paying", "unknown", 5, "Google Play"], ["app_only", "none", "none", "unknown", 5, "Google Play"], ["app_only", "none", "none", "unknown", 5, "Google Play"], ["app_only", "none", "none", "unknown", 5, "Google Play"], ["shared_expense", "none", "none", "friends", 5, "Google Play"], ["app_only", "none", "none", "unknown", 5, "Google Play"], ["shared_expense", "entry_blocked", "checking", "unknown", 4, "Google Play"], ["shared_expense", "none", "none", "friends", 5, "Google Play"], ["unrelated", "none", "none", "unknown", 5, "Google Play"], ["app_only", "none", "none", "unknown", 5, "Google Play"], ["shared_expense", "none", "recording", "unknown", 5, "Google Play"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Google Play"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "recording", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "flatmates", 5, "Apple App Store"], ["shared_expense", "none", "none", "friends", 1, "Apple App Store"], ["shared_expense", "debtor_delays_or_avoids", "checking", "friends", 1, "Apple App Store"], ["shared_expense", "none", "recording", "trip", 5, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 4, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 4, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "debtor_delays_or_avoids", "waiting", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "paying", "unknown", 2, "Apple App Store"], ["shared_expense", "none", "recording", "unknown", 5, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "trip", 1, "Apple App Store"], ["shared_expense", "none", "none", "family", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["shared_expense", "other", "recording", "unknown", 2, "Apple App Store"], ["app_only", "none", "none", "unknown", 3, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "friends", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "recording", "unknown", 2, "Apple App Store"], ["shared_expense", "none", "none", "friends", 1, "Apple App Store"], ["shared_expense", "waiting_for_cycle", "waiting", "flatmates", 4, "Apple App Store"], ["unrelated", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "friends", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "recording", "friends", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 2, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "friends", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "pay_record_gap", "paying", "unknown", 3, "Apple App Store"], ["shared_expense", "pay_record_gap", "paying", "unknown", 4, "Apple App Store"], ["shared_expense", "none", "recording", "friends", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 3, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "pay_record_gap", "recording", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 2, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 2, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "flatmates", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 3, "Apple App Store"], ["shared_expense", "none", "checking", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "paying", "couple", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "adding", "trip", 5, "Apple App Store"], ["shared_expense", "none", "paying", "trip", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "adding", "friends", 4, "Apple App Store"], ["app_only", "none", "none", "trip", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 4, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "friends", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "friends", 3, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 4, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 3, "Apple App Store"], ["app_only", "none", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "pay_record_gap", "recording", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "checking", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "pay_record_gap", "paying", "unknown", 4, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 4, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 4, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["shared_expense", "pay_record_gap", "paying", "unknown", 4, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "adding", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 4, "Apple App Store"], ["shared_expense", "none", "none", "trip", 2, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["shared_expense", "pay_record_gap", "paying", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 2, "Apple App Store"], ["shared_expense", "none", "none", "friends", 3, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 4, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 2, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["unrelated", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "friends", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "paying", "unknown", 2, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 3, "Apple App Store"], ["shared_expense", "none", "none", "friends", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 2, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 4, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "friends", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 4, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "friends", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "family", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "friends", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 2, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "trip", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 4, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "pay_record_gap", "paying", "unknown", 3, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 3, "Apple App Store"], ["shared_expense", "other", "checking", "couple", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "waiting_for_cycle", "waiting", "trip", 5, "Apple App Store"], ["app_only", "none", "none", "family", 3, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["personal_loan", "none", "none", "unknown", 4, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "debtor_delays_or_avoids", "paying", "unknown", 4, "Apple App Store"], ["app_only", "none", "none", "unknown", 3, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "waiting_for_cycle", "waiting", "trip", 4, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "checking", "unknown", 3, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "trip", 1, "Apple App Store"], ["shared_expense", "none", "checking", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "other", "none", "unknown", 1, "Apple App Store"], ["app_only", "other", "none", "unknown", 2, "Apple App Store"], ["app_only", "other", "none", "unknown", 1, "Apple App Store"], ["app_only", "other", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "other", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "waiting", "friends", 5, "Apple App Store"], ["shared_expense", "other", "checking", "unknown", 3, "Apple App Store"], ["shared_expense", "other", "checking", "unknown", 2, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 2, "Apple App Store"], ["shared_expense", "none", "none", "friends", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "other", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "friends", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 4, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 4, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "adding", "trip", 5, "Apple App Store"], ["shared_expense", "none", "adding", "unknown", 2, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "adding", "trip", 4, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 4, "Apple App Store"], ["shared_expense", "none", "paying", "trip", 5, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "trip", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "friends", 1, "Apple App Store"], ["shared_expense", "none", "none", "friends", 5, "Apple App Store"], ["app_only", "none", "none", "family", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["unrelated", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "debtor_delays_or_avoids", "waiting", "unknown", 4, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "pay_record_gap", "paying", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "adding", "trip", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 4, "Apple App Store"], ["shared_expense", "none", "recording", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "pay_record_gap", "paying", "unknown", 3, "Apple App Store"], ["shared_expense", "none", "adding", "trip", 5, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "friends", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "friends", 4, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "friends", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 1, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 2, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "trip", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 3, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "debtor_delays_or_avoids", "waiting", "unknown", 4, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "checking", "unknown", 4, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "trip", 1, "Apple App Store"], ["shared_expense", "other", "adding", "trip", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["unrelated", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "adding", "friends", 4, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "checking", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "trip", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 2, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "paying", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 3, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "checking", "unknown", 4, "Apple App Store"], ["shared_expense", "none", "checking", "unknown", 1, "Apple App Store"], ["unrelated", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 2, "Apple App Store"], ["shared_expense", "none", "waiting", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "friends", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["unrelated", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "trip", 4, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 2, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "trip", 1, "Apple App Store"], ["shared_expense", "waiting_for_cycle", "waiting", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 2, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "trip", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "friends", 5, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "friends", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 3, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 3, "Apple App Store"], ["shared_expense", "none", "adding", "trip", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 3, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 4, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "flatmates", 4, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "trip", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "friends", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 3, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["app_only", "none", "none", "unknown", 2, "Apple App Store"], ["app_only", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 4, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 5, "Apple App Store"], ["shared_expense", "balance_doubt", "checking", "unknown", 1, "Apple App Store"], ["app_only", "none", "none", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "unknown", 4, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "trip", 4, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 3, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 3, "Apple App Store"], ["shared_expense", "none", "none", "friends", 4, "Apple App Store"], ["app_only", "entry_blocked", "adding", "unknown", 1, "Apple App Store"], ["shared_expense", "none", "none", "friends", 5, "Apple App Store"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "unknown", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "unknown", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "colleagues", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "unknown", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "family", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "family", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "friends", "", "YouTube comment"], ["personal_loan", "awkward_to_ask", "adding", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "unknown", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "unknown", "", "YouTube comment"], ["shared_expense", "none", "none", "flatmates", "", "YouTube comment"], ["shared_expense", "none", "none", "friends", "", "YouTube comment"], ["shared_expense", "none", "none", "unknown", "", "YouTube comment"], ["app_only", "none", "none", "unknown", "", "YouTube comment"], ["app_only", "none", "none", "unknown", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "couple", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "waiting", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"], ["personal_loan", "debtor_delays_or_avoids", "paying", "friends", "", "YouTube comment"]], "B": [{"k": "entry_blocked", "n": "Daily limit or paywall", "all": 126, "sh": 109, "lo": 0.39666666666666667, "hi": 0.03070175438596491, "q": ["Have an option to set default currency code. I don't want to set everything as dollar instead rupee", "does not track all the payments from upi", "We adding even one rupee in the split , but monthly subscription was 83 , next time I need to add 83 split with my group"]}, {"k": "debtor_delays_or_avoids", "n": "Debtor delays or avoids", "all": 46, "sh": 6, "lo": 0.013333333333333334, "hi": 0.013157894736842105, "q": ["dost paise waps nahi bhejte kabhi. very bad app \ud83d\ude15", "Pretty useless. I can only add three expenses per day and there's no way to mark a transaction as \"archived\" for friends who haven't returned me money in a year.", "No option auto reminder atleast once in a month. No option auto reminder atleast once in a month"]}, {"k": "pay_record_gap", "n": "Paying and recording are separate", "all": 23, "sh": 23, "lo": 0.03333333333333333, "hi": 0.05701754385964912, "q": ["It would have been easier if the UPI Apps were redirected directly through this app", "would've been better if upi payment was added in it", "Very useful app to avoid hassle of maintaining accounts. would be great if it can be linked to payment platforms like google pay, Paytm etc. even bank transfer (NEFT) would be appreciated."]}, {"k": "balance_doubt", "n": "Balance wrong or unclear", "all": 21, "sh": 21, "lo": 0.06, "hi": 0.013157894736842105, "q": ["i am a millenial. when we used to trip and share costs, it was always a physical notepad or paper wherein a guy tracks expenses and finally calculate individual expenses. simple, effective and practical. i installed this", "total waste. it won't even tally properly. it just documents everything, we've to calculate in the end. better to use the split feature available in gpay than use this.", "hamko bharso nahi hota iska calculation pe bhai"]}, {"k": "waiting_for_cycle", "n": "Settled at trip or month end", "all": 4, "sh": 4, "lo": 0.0033333333333333335, "hi": 0.013157894736842105, "q": ["Super Helpful. This app is super helpful for bachelors who live in a shared apartment. Reducing the payments should be made for smaller spends\u2026 can tally over the month end and we can pay among ourselves whenever feasibl", "Suggestion. Dear Splitwise Team, Splitwise is undoubtedly the best product in its category\u2014intuitive, reliable, and incredibly useful. I have been a long-time user and admirer of the platform. I would like to offer a sug", "4 star for the app. 1 star less for its pricing.. The annual and monthly subscription plan for Pro version doesn\u2019t make sense as people tend to trip once or twice in year which makes the app useless for rest months. They"]}, {"k": "awkward_to_ask", "n": "Awkward to ask", "all": 1, "sh": 0, "lo": 0.0, "hi": 0.0, "q": []}], "qa": [["Why add expenses, and what next?", "To avoid keeping accounts by hand and have shares calculated, often on trips", "Moderate"], ["What happens between adding and settling?", "Some users pay in another app, then record it in Splitwise", "Limited"], ["Why days versus months?", "Not answered", "None"], ["How do people settle, and what after?", "UPI appears most among named methods (19 UPI, 4 in-app, 1 cash); 549 name none", "Limited"], ["Who pays first and who settles last?", "Not answered", "None"], ["What do people doubt in balances?", "Totals and amounts owed that do not match their own calculation", "Limited"], ["What do people say about money owed?", "In personal loans, lenders report excuses, promises and unanswered calls", "Loans only"], ["Differences by group type, size and amount?", "Not answered, as group type is mostly unknown", "None"], ["Consistent unmet needs?", "Adding expenses without a daily cap, smoother path from paying to recording, and balances people can check", "Moderate (cap) / Limited (rest)"]], "happy": 43};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+const BARRIER_LABELS = {
+  entry_blocked: 'Daily limit or paywall',
+  debtor_delays_or_avoids: 'Debtor delays or avoids',
+  pay_record_gap: 'Paying and recording are separate',
+  balance_doubt: 'Balance wrong or unclear',
+  waiting_for_cycle: 'Settled at trip or month end',
+  awkward_to_ask: 'Awkward to ask',
+  other: 'Other barrier',
+  none: 'No barrier named'
+};
+const CORE_BARRIERS = ['entry_blocked','debtor_delays_or_avoids','pay_record_gap','balance_doubt','waiting_for_cycle','awkward_to_ask'];
+const ALL_BARRIERS = [...CORE_BARRIERS, 'other', 'none'];
+const QUOTE_MAP = Object.fromEntries(D.B.map(b => [b.k, b.q || []]));
+
+let scope = 'all'; // 'all' | 'shared'
+let contrastView = 'rating';
+let activeBarrierKey = 'entry_blocked';
+
+// D.rows: [context, barrier, journey_stage, group_type, rating, source]
+function getRows() {
+  return scope === 'shared' ? D.rows.filter(r => r[0] === 'shared_expense') : D.rows;
+}
+function scopeLabel() {
+  return scope === 'shared' ? 'Shared expenses (332)' : 'All items (573)';
+}
+function pct(n, d) {
+  return d ? (n / d * 100).toFixed(1) + '%' : '0.0%';
+}
+function countBy(rows, idx) {
+  const m = {};
+  rows.forEach(r => { const k = r[idx] || 'unknown'; m[k] = (m[k] || 0) + 1; });
+  return Object.entries(m).sort((a,b) => b[1] - a[1]);
+}
+
+function setScope(next) {
+  scope = next;
+  $('btnShared').classList.toggle('active', next === 'shared');
+  $('btnAll').classList.toggle('active', next === 'all');
+  const lbl = scopeLabel();
+  $('ovDbScope').textContent = lbl;
+  $('ovCardsScope').textContent = lbl;
+  $('fmScopeBadge').textContent = lbl;
+  $('gcScopeBadge').textContent = lbl;
+  $('gcProfileScope').textContent = lbl;
+  renderOverview();
+  renderFrictionMap();
+  renderContrasts();
+  renderProfile();
+}
+
+// 1. OVERVIEW
+function renderOverview() {
+  const rows = getRows();
+  const hi = rows.filter(r => r[4] === 4 || r[4] === 5);
+  const lo = rows.filter(r => r[4] === 1 || r[4] === 2 || r[4] === 3);
+  const vals = CORE_BARRIERS.slice(0, 4).map(k => {
+    const x = hi.length ? hi.filter(r => r[1] === k).length / hi.length * 100 : 0;
+    const y = lo.length ? lo.filter(r => r[1] === k).length / lo.length * 100 : 0;
+    return { k, x, y };
+  });
+  const maxPct = Math.max(45, Math.ceil(Math.max(...vals.flatMap(v => [v.x, v.y])) / 5) * 5);
+  $('ovDb').innerHTML = vals.map(({k, x, y}) => `
+    <div class="db-row">
+      <span>${esc(BARRIER_LABELS[k])}</span>
+      <span class="db-track">
+        <u style="left:${Math.min(x,y)/maxPct*100}%;width:${Math.abs(x-y)/maxPct*100}%"></u>
+        <i style="left:${Math.min(100,x/maxPct*100)}%" title="4-5 stars: ${x.toFixed(1)}%"></i>
+        <i class="unhappy" style="left:${Math.min(100,y/maxPct*100)}%" title="1-3 stars: ${y.toFixed(1)}%"></i>
+      </span>
+      <span style="text-align:right;white-space:nowrap">${x.toFixed(1)}% / <strong>${y.toFixed(1)}%</strong></span>
+    </div>`).join('');
+
+  const entryCnt = rows.filter(r => r[1] === 'entry_blocked').length;
+  const payBalCnt = rows.filter(r => r[1] === 'pay_record_gap' || r[1] === 'balance_doubt').length;
+  const noneCnt = rows.filter(r => r[1] === 'none').length;
+  $('ovCards').innerHTML = `
+    <div class="card"><span class="num">${entryCnt}</span>items name the daily limit or paywall in ${esc(scopeLabel())}. Its effect on settling is untested.<p><a href="#barriers">Open Friction map &rarr;</a></p></div>
+    <div class="card"><span class="num">${payBalCnt}</span>items are about paying/recording separately or doubting a balance in ${esc(scopeLabel())}.<p><a href="#barriers">Open Friction map &rarr;</a></p></div>
+    <div class="card"><span class="num">${noneCnt}</span>of ${rows.length} items name no barrier tag (<code>none</code>). 509 of 573 items (all items) never state settlement speed.<p><a href="#blindspots">See Blind spots &rarr;</a></p></div>
+  `;
+}
+
+// 2. PIPELINE
+const S = [
+  ['Collect','11,338','posts collected','Scripts + human','Pulled public app reviews and YouTube comments.','Python scripts read Apple’s feed, the YouTube API and Google Play (public scraper).','Created the API key and ran the scripts in Colab.','Public app stores and YouTube videos','10,734 app reviews and 604 comments. Reddit was not collected.'],
+  ['Filter','573','items kept','AI + human','Kept only items linked to India.','Rules kept India App Store items and India clues. AI screened YouTube comments for relevance.','Asked for India data only.','11,338 posts','573 items. An India clue is not proof of location.'],
+  ['Tag','573','tagged by AI','AI','Each item got a context, barrier, group type, payer, method and speed.','Gemini (gemini-3.5-flash-lite) tagged in batches of 20.','Ran the notebook.','Raw review text','Structured rows with a supporting quote.'],
+  ['Machine check','5','outputs rejected','Code','Tags must use listed values and quote words found in the text.','Failed outputs were retried.','No manual action.','Gemini output','Only rows that passed the checks. A matching quote does not prove the tag is right.'],
+  ['Validate','60','checked by hand','Human','A blind sample tested how far the AI can be trusted.','AI tags were hidden during labelling.','Labelled context and barrier for 60 items, using definitions written by an AI assistant.','573 tagged items','86.7% agreement on barriers, 75% on context.'],
+  ['Answer','9','questions','AI','Answered the discovery questions and marked evidence strength.','Gemini drafted. An AI assistant checked drafts against cited texts and corrected weak ones.','Ran the reruns.','Tagged items','Answers with strength, including "Not answered".'],
+  ['Rank','5','opportunities','Model + judgement','Score = reach × impact × confidence ÷ 5 ÷ effort.','Reach is counted from shared-expense items.','Sliders let anyone change the judgement values.','Barrier counts','A ranking you can test. It is not proof of effect.']
+];
+let curStep = 0;
+function step(i) {
+  curStep = i;
+  const s = S[i];
+  [...$('sb').children].forEach((x, j) => x.className = j === i ? 'on' : '');
+  const ex = i === 2 ? `<div class="card alt" style="margin-top:12px"><small style="color:var(--mut)">Real example</small><p style="margin:6px 0">${esc(D.ex.text)}</p><p style="margin:0"><strong>${esc(D.ex.context.replace('_',' '))} &middot; paying and recording are separate</strong><br>Quote: &ldquo;${esc(D.ex.quote)}&rdquo;</p></div>` : '';
+  $('st').innerHTML = `<div class="hero">
+    <div>
+      <h2>${i+1}. ${esc(s[0])}</h2>
+      <p>${esc(s[4])}</p>
+      <p><span class="pill">AI / code</span><br>${esc(s[5])}</p>
+      <p><span class="pill">Human</span><br>${esc(s[6])}</p>
+    </div>
+    <div>
+      <div class="card alt"><small style="color:var(--mut)">Before</small><p style="margin:4px 0 0">${esc(s[7])}</p></div>
+      <div class="card alt" style="margin-top:10px"><small style="color:var(--mut)">After</small><p style="margin:4px 0 0">${esc(s[8])}</p></div>
+      ${ex}
+      <div class="controls-row" style="margin-top:14px;margin-bottom:0">
+        <button type="button" class="ctrl" ${i?'':'disabled'} onclick="step(curStep-1)">&larr; Previous</button>
+        <button type="button" class="ctrl" ${i<6?'':'disabled'} onclick="step(curStep+1)">Next &rarr;</button>
+      </div>
+    </div>
+  </div>`;
+}
+S.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.innerHTML = `<em>${i+1}</em><strong>${esc(s[0])}</strong><big>${esc(s[1])}</big><span>${esc(s[2])}</span><small>${esc(s[3])}</small>`;
+  b.onclick = () => step(i);
+  $('sb').appendChild(b);
+});
+step(0);
+
+// 3. DATA TRAIL
+$('src').innerHTML = D.src.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${r[2]}</td></tr>`).join('');
+$('full').innerHTML = [
+  ['Apple App Store, India','Splitwise app reviews','Apple’s public review feed',D.dates[0],'456','456','iPhone users only. Reviews lean to complaints.'],
+  ['Google Play','Splitwise, Tricount, Settle Up, Splid, Google Pay, PhonePe','Public scraper, no login',D.dates[1],'93,645 scanned','72','Sampling note: filtered on text clues such as ₹ or UPI, so it favours reviews that mention money.'],
+  ['YouTube comments','Comments on Indian money, flatmate and trip searches','Official YouTube Data API',D.dates[2],'604','45','Many are about personal loans and legal help, not group expenses.']
+].map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('');
+
+// 4. NINE QUESTIONS
+$('qa').innerHTML = D.qa.map((q, i) => `
+  <details>
+    <summary>${i+1}. ${esc(q[0])}<span class="tag">${q[2]==='None'?'Not answered':esc(q[2])}</span></summary>
+    <p style="margin:10px 0 8px">${esc(q[1])}</p>
+    ${(D.qq[i] || []).length ? '<small style="color:var(--mut);font-weight:600">Examples from items tagged for this topic (all items):</small>' + D.qq[i].map(x => `<p class="card alt" style="margin:8px 0 0;padding:10px 14px;font-size:14px">${esc(x)}</p>`).join('') : ''}
+  </details>
+`).join('');
+
+// 5. FRICTION MAP
+function initFrictionFilters() {
+  const stages = [...new Set(D.rows.map(r => r[2]))].sort();
+  const sources = [...new Set(D.rows.map(r => r[5]))].sort();
+  $('fmStage').innerHTML = `<option value="all">All stages</option>` + stages.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  $('fmSource').innerHTML = `<option value="all">All sources</option>` + sources.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+}
+function renderFrictionMap() {
+  const st = $('fmStage').value;
+  const so = $('fmSource').value;
+  const rows = getRows().filter(r => (st === 'all' || r[2] === st) && (so === 'all' || r[5] === so));
+  const total = rows.length;
+  $('fmTotal').textContent = `${total} matching item${total===1?'':'s'}`;
+
+  const counts = ALL_BARRIERS.map(k => ({
+    k,
+    n: BARRIER_LABELS[k],
+    c: rows.filter(r => r[1] === k).length
+  }));
+  const maxC = Math.max(1, ...counts.map(x => x.c));
+
+  $('fmBars').innerHTML = counts.map(x => {
+    const cls = x.k === 'none' ? 'none' : (x.k === 'other' ? 'other' : '');
+    const active = x.k === activeBarrierKey ? 'on' : '';
+    return `<button type="button" class="bar-btn ${active}" onclick="selectBarrier('${x.k}')">
+      <span>${esc(x.n)}</span>
+      <span class="bar-track"><i class="bar-fill ${cls}" style="width:${(x.c/maxC*100).toFixed(1)}%"></i></span>
+      <span class="bar-meta">${x.c} (${pct(x.c, total)})</span>
+    </button>`;
+  }).join('');
+
+  showBarrierQuotes(activeBarrierKey);
+}
+function selectBarrier(k) {
+  activeBarrierKey = k;
+  renderFrictionMap();
+}
+function showBarrierQuotes(k) {
+  const q = QUOTE_MAP[k] || [];
+  $('fmQuoteTitle').innerHTML = `Example quotes: ${esc(BARRIER_LABELS[k])} <span class="fixed-badge">stored in D.B</span>`;
+  if (q.length) {
+    $('fmQuotes').innerHTML = q.map(text => `<div class="card alt" style="font-size:14px">${esc(text)}</div>`).join('');
+  } else {
+    $('fmQuotes').innerHTML = `<div class="card">No example quotes are stored for <strong>${esc(BARRIER_LABELS[k])}</strong>.</div>`;
+  }
+}
+
+// 6. GROUP CONTRASTS
+function setContrastView(v) {
+  contrastView = v;
+  $('gcBtnRating').classList.toggle('on', v === 'rating');
+  $('gcBtnGroup').classList.toggle('on', v === 'group');
+  $('gcBtnSource').classList.toggle('on', v === 'source');
+  renderContrasts();
+}
+function warnIfSmall(n) {
+  return n < 20 ? `<span class="warn-pill">n &lt; 20</span>` : '';
+}
+function renderContrasts() {
+  const rows = getRows();
+  const el = $('gcContent');
+  if (contrastView === 'rating') {
+    const hi = rows.filter(r => r[4] === 4 || r[4] === 5);
+    const lo = rows.filter(r => r[4] === 1 || r[4] === 2 || r[4] === 3);
+    const unrated = rows.filter(r => r[4] === '').length;
+    el.innerHTML = `<div class="wide">
+      <table>
+        <thead>
+          <tr><th>Barrier</th><th>4&ndash;5&#9733; happy (n=${hi.length})${warnIfSmall(hi.length)}</th><th>1&ndash;3&#9733; unhappy (n=${lo.length})${warnIfSmall(lo.length)}</th><th>Difference (unhappy &minus; happy)</th></tr>
+        </thead>
+        <tbody>
+          ${ALL_BARRIERS.map(k => {
+            const hc = hi.filter(r => r[1] === k).length;
+            const lc = lo.filter(r => r[1] === k).length;
+            const hp = hi.length ? hc / hi.length * 100 : 0;
+            const lp = lo.length ? lc / lo.length * 100 : 0;
+            const diff = lp - hp;
+            return `<tr>
+              <td><strong>${esc(BARRIER_LABELS[k])}</strong></td>
+              <td>${hc} (${hp.toFixed(1)}%)</td>
+              <td>${lc} (${lp.toFixed(1)}%)</td>
+              <td>${diff >= 0 ? '+' : ''}${diff.toFixed(1)} pp</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--mut);margin:8px 0 0">${unrated} unrated item(s) (YouTube comments) are excluded from the star-rating contrast.</p>`;
+  } else if (contrastView === 'group') {
+    const groups = countBy(rows, 3);
+    el.innerHTML = `<div class="wide">
+      <table>
+        <thead>
+          <tr><th>Group type</th><th>Items</th><th>Daily limit</th><th>Balance doubt</th><th>Pay/record gap</th><th>Debtor delay</th><th>None</th></tr>
+        </thead>
+        <tbody>
+          ${groups.map(([g, cnt]) => {
+            const sub = rows.filter(r => (r[3] || 'unknown') === g);
+            const cell = k => { const c = sub.filter(r => r[1] === k).length; return `${c} (${pct(c, cnt)})`; };
+            return `<tr>
+              <td><strong>${esc(g)}</strong>${warnIfSmall(cnt)}</td>
+              <td>${cnt}</td>
+              <td>${cell('entry_blocked')}</td>
+              <td>${cell('balance_doubt')}</td>
+              <td>${cell('pay_record_gap')}</td>
+              <td>${cell('debtor_delays_or_avoids')}</td>
+              <td>${cell('none')}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  } else {
+    const sources = countBy(rows, 5);
+    el.innerHTML = `<div class="wide">
+      <table>
+        <thead>
+          <tr><th>Source</th><th>Items</th><th>Daily limit</th><th>Balance doubt</th><th>Pay/record gap</th><th>Debtor delay</th><th>None</th></tr>
+        </thead>
+        <tbody>
+          ${sources.map(([s, cnt]) => {
+            const sub = rows.filter(r => (r[5] || 'unknown') === s);
+            const cell = k => { const c = sub.filter(r => r[1] === k).length; return `${c} (${pct(c, cnt)})`; };
+            return `<tr>
+              <td><strong>${esc(s)}</strong>${warnIfSmall(cnt)}</td>
+              <td>${cnt}</td>
+              <td>${cell('entry_blocked')}</td>
+              <td>${cell('balance_doubt')}</td>
+              <td>${cell('pay_record_gap')}</td>
+              <td>${cell('debtor_delays_or_avoids')}</td>
+              <td>${cell('none')}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  }
+}
+
+function renderMiniBars(title, entries, badge) {
+  const max = Math.max(1, ...entries.map(x => x[1]));
+  return `<div class="card">
+    <h3 style="margin-bottom:10px">${esc(title)} ${badge}</h3>
+    ${entries.map(([k, v]) => `
+      <div style="margin-bottom:8px;font-size:13.5px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:2px">
+          <span>${esc(k)}</span><strong>${v}</strong>
+        </div>
+        <span class="bar-track" style="height:8px;display:block"><i class="bar-fill" style="width:${(v/max*100).toFixed(1)}%"></i></span>
+      </div>
+    `).join('')}
+  </div>`;
+}
+function renderProfile() {
+  const rows = getRows();
+  const sBadge = `<span class="scope-badge" style="font-size:10px">${scope==='shared'?'shared':'all'}</span>`;
+  const fBadge = `<span class="fixed-badge" style="font-size:10px">all items</span>`;
+  $('gcProfile').innerHTML =
+    renderMiniBars('Context', countBy(rows, 0), sBadge) +
+    renderMiniBars('Journey stage', countBy(rows, 2), sBadge) +
+    renderMiniBars('Group type', countBy(rows, 3), sBadge) +
+    renderMiniBars('Who paid', D.charts['Who paid'], fBadge) +
+    renderMiniBars('Settlement method', D.charts['Settlement method'], fBadge) +
+    renderMiniBars('Speed', D.charts['Speed'], fBadge);
+}
+
+// 7. WHAT TO TACKLE
+const V = {
+  entry_blocked: [2,3,2],
+  pay_record_gap: [4,3,3],
+  balance_doubt: [4,3,2],
+  debtor_delays_or_avoids: [5,1,5],
+  waiting_for_cycle: [4,1,3]
+};
+const R = D.B.filter(b => V[b.k]);
+R.forEach(b => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><strong>${esc(b.n)}</strong></td><td>${b.sh}</td>` +
+    V[b.k].map(v => `<td><input type="range" min="1" max="5" value="${v}" aria-label="${esc(b.n)}"> <span style="font-weight:700">${v}</span></td>`).join('') +
+    `<td></td>`;
+  b.tr = tr;
+  tr.oninput = scoreOpps;
+  $('tb').appendChild(tr);
+});
+function scoreOpps() {
+  R.forEach(b => {
+    const inputs = [...b.tr.querySelectorAll('input')];
+    inputs.forEach(inp => inp.nextElementSibling.textContent = inp.value);
+    b.s = b.sh * inputs[0].value * inputs[1].value / 5 / inputs[2].value;
+    b.tr.lastChild.innerHTML = `<strong>${b.s.toFixed(1)}</strong>`;
+  });
+  const top = [...R].sort((a,b) => b.s - a.s)[0];
+  $('topOpp').textContent = `${top.n} (score ${top.s.toFixed(1)})`;
+}
+function sortOpps() {
+  [...R].sort((a,b) => b.s - a.s).forEach(b => $('tb').appendChild(b.tr));
+}
+$('tb').onchange = sortOpps;
+scoreOpps();
+sortOpps();
+
+// 9. TRUST CHECK
+function renderConfusionMatrix() {
+  const labels = [...new Set(D.G.flatMap(g => [g[1], g[2]]))].sort();
+  const mat = {};
+  labels.forEach(h => { mat[h] = {}; labels.forEach(a => mat[h][a] = 0); });
+  D.G.forEach(g => { mat[g[1]][g[2]]++; });
+
+  const thead = `<thead><tr><th>Human \\ AI</th>${labels.map(a => `<th>${esc(a)}</th>`).join('')}<th>Total</th></tr></thead>`;
+  const tbody = `<tbody>${labels.map(h => {
+    const rowSum = labels.reduce((s,a) => s + mat[h][a], 0);
+    return `<tr><th>${esc(h)}</th>${labels.map(a => {
+      const v = mat[h][a];
+      const bg = v > 0 ? (h === a ? 'background:#d9e2ec;font-weight:700' : 'background:#f6eae7;font-weight:700') : 'color:#8a99aa';
+      return `<td style="text-align:center;${bg}">${v}</td>`;
+    }).join('')}<td><strong>${rowSum}</strong></td></tr>`;
+  }).join('')}</tbody>`;
+  $('cmTable').innerHTML = thead + tbody;
+}
+function renderGold() {
+  const only = $('onlyDiff').checked;
+  const items = D.G.filter(g => !only || g[1] !== g[2] || g[3] !== g[4]);
+  $('goldCount').textContent = `Showing ${items.length} of ${D.G.length} items`;
+  $('gold').innerHTML = items.map(g => {
+    const diff = g[1] !== g[2] || g[3] !== g[4];
+    return `<tr class="${diff?'mismatch':''}"><td>${esc(g[0])}</td><td>${esc(g[1])} / ${esc(g[2])}</td><td>${esc(g[3])} / ${esc(g[4])}</td></tr>`;
+  }).join('');
+}
+
+// Routing
+function showTab() {
+  const id = location.hash.slice(1) || 'overview';
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('show', s.id === id));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.hash === '#' + id));
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', showTab);
+
+
+// 11. RUN IT LIVE (CSV column parser + text fallback)
+let runCsvState = null;
+
+function parseCsvTable(raw) {
+  const text = String(raw || '').replace(/^﻿/, '');
+  const rows = [];
+  let row = [], cur = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (inQuotes) {
+      if (ch === '"' && next === '"') { cur += '"'; i++; }
+      else if (ch === '"') { inQuotes = false; }
+      else { cur += ch; }
+    } else {
+      if (ch === '"') { inQuotes = true; }
+      else if (ch === ',') { row.push(cur.trim()); cur = ''; }
+      else if (ch === '\n' || (ch === '\r' && next === '\n')) {
+        if (ch === '\r') i++;
+        row.push(cur.trim());
+        if (row.some(Boolean)) rows.push(row);
+        row = []; cur = '';
+      } else { cur += ch; }
+    }
+  }
+  if (cur.length || row.length) {
+    row.push(cur.trim());
+    if (row.some(Boolean)) rows.push(row);
+  }
+  return rows;
+}
+
+function detectTextColumn(headers, bodyRows) {
+  const hints = ['text','review','comment','feedback','content','body','message','description','summary','quote'];
+  const lowerH = headers.map(h => String(h || '').toLowerCase());
+  for (const hint of hints) {
+    const idx = lowerH.findIndex(h => h === hint || h.includes(hint));
+    if (idx !== -1) return idx;
+  }
+  let bestIdx = 0, bestAvg = -1;
+  for (let c = 0; c < headers.length; c++) {
+    const sample = bodyRows.slice(0, 25).map(r => String(r[c] || ''));
+    const nonNum = sample.filter(v => v && !/^[-+]?\d+(\.\d+)?$/.test(v));
+    const avg = nonNum.length ? nonNum.reduce((s, v) => s + v.length, 0) / nonNum.length : 0;
+    if (avg > bestAvg) { bestAvg = avg; bestIdx = c; }
+  }
+  return bestIdx;
+}
+
+function applyCsvColumn() {
+  if (!runCsvState) return;
+  const colIdx = Number($('runColSelect').value) || 0;
+  const lines = runCsvState.bodyRows
+    .map(r => String(r[colIdx] || '').trim())
+    .filter(Boolean)
+    .slice(0, 60);
+  $('runText').value = lines.join('\n');
+  $('runStatus').textContent = `Loaded ${lines.length} row(s) from column "${runCsvState.headers[colIdx]}" of ${runCsvState.fileName}. Click "Run the engine".`;
+}
+
+function clearRun() {
+  runCsvState = null;
+  $('runText').value = '';
+  $('runFile').value = '';
+  $('runColWrap').style.display = 'none';
+  $('runFileLabel').textContent = '200MB per file \u2022 CSV, XLSX, TXT';
+  $('runStatus').textContent = 'Cleared. Paste comments, one per line, or upload a file.';
+  $('runOut').innerHTML = '<tr><td colspan="3" style="color:var(--mut)">No items tagged yet.</td></tr>';
+}
+
+function handleRunFile(ev) {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  runCsvState = null;
+  $('runColWrap').style.display = 'none';
+  $('runFileLabel').textContent = `${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+  if (/\.xlsx?$/i.test(f.name)) {
+    $('runStatus').textContent = `Selected ${f.name}. Browser preview reads TXT/CSV directly; save as CSV or use "Open Gemini live app" for Excel files.`;
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const raw = String(reader.result || '');
+    if (/\.csv$/i.test(f.name)) {
+      const table = parseCsvTable(raw);
+      if (!table.length) {
+        $('runStatus').textContent = `Could not read any rows from ${f.name}.`;
+        return;
+      }
+      const headers = table[0].map((h, i) => h || `Column ${i + 1}`);
+      const bodyRows = table.length > 1 ? table.slice(1) : table;
+      const bestIdx = detectTextColumn(headers, bodyRows);
+      runCsvState = { fileName: f.name, headers, bodyRows };
+      if (headers.length > 1) {
+        $('runColSelect').innerHTML = headers.map((h, i) => `<option value="${i}" ${i === bestIdx ? 'selected' : ''}>${esc(h)}</option>`).join('');
+        $('runColWrap').style.display = 'flex';
+      }
+      const lines = bodyRows.map(r => String(r[bestIdx] || '').trim()).filter(Boolean).slice(0, 60);
+      $('runText').value = lines.join('\n');
+      $('runStatus').textContent = `Loaded ${lines.length} row(s) from ${f.name} (column: ${headers[bestIdx]}). Click "Run the engine".`;
+      return;
+    }
+    const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 60);
+    $('runText').value = lines.join('\n');
+    $('runStatus').textContent = `Loaded ${lines.length} line(s) from ${f.name}. Click "Run the engine".`;
+  };
+  reader.readAsText(f);
+}
+
+function runPreviewTag() {
+  const lines = $('runText').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 60);
+  if (!lines.length) {
+    $('runStatus').textContent = 'Please enter or upload text first (no non-empty lines found).';
+    return;
+  }
+  const rows = lines.map(text => {
+    const low = text.toLowerCase();
+    const ctx = (low.includes('loan') || low.includes('borrow')) ? 'personal_loan'
+      : (low.includes('trip') || low.includes('split') || low.includes('upi') || low.includes('tally') || low.includes('owes') || low.includes('expense') || low.includes('flat bills') || low.includes('share')) ? 'shared_expense'
+      : 'app_only';
+    let bar = 'none';
+    if (/limit|paywall|pro\b|upgrade|3 expenses|4 expenses/.test(low)) bar = 'entry_blocked';
+    else if (/upi|gpay|phonepe|paytm|record|mark.*settled|shows that i owe/.test(low)) bar = 'pay_record_gap';
+    else if (/mismatch|tally|wrong|calculate|doubt|does not match/.test(low)) bar = 'balance_doubt';
+    else if (/excuse|delay|never paid|avoid/.test(low)) bar = 'debtor_delays_or_avoids';
+    else if (/end of the month|month end|trip end/.test(low)) bar = 'waiting_for_cycle';
+    else if (/shy|awkward|embarrass/.test(low)) bar = 'awkward_to_ask';
+    return { text, ctx, bar };
+  });
+  $('runStatus').textContent = `Tagged ${rows.length} item(s) locally (unsaved demo preview).`;
+  $('runOut').innerHTML = rows.map(r => `<tr><td>${esc(r.text)}</td><td><code>${esc(r.ctx)}</code></td><td><code>${esc(r.bar)}</code></td></tr>`).join('');
+}
+
+// Initialize
+initFrictionFilters();
+renderOverview();
+renderFrictionMap();
+renderContrasts();
+renderProfile();
+renderConfusionMatrix();
+renderGold();
+showTab();
+</script>
+</body>
+</html>
