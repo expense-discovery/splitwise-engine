@@ -1274,7 +1274,19 @@ showTab();
     <div class="card" style="margin-top:16px;background:#fff1b8;border-color:#c9a227">
       <h3>Golden set: first 20 hand-checked items</h3>
       <p>Barrier ${g.filter(x => x[1] === x[2]).length} of 20, context ${g.filter(x => x[3] === x[4]).length} of 20. The full 60 is the fairer figure.</p>
-      <p style="margin:0"><strong>Next improvement (not yet tested):</strong> tag a complaint about limits or price as app only unless it mentions splitting or a group. This could change the shared-expense count for the daily limit.</p>
+      <p style="margin:0">A tighter context rule and an AI judge were then tested. Results are below.</p>
+    </div>`);
+
+  $('check').querySelector('.grid').nextElementSibling.insertAdjacentHTML('afterend', `
+    <div class="card" style="margin-top:16px">
+      <h3>Iteration test on the same 60 items (30 December 2026)</h3>
+      <div class="wide"><table>
+        <thead><tr><th>Agreement with hand labels</th><th>Original tagging</th><th>Short prompt, rerun</th><th>Short prompt + tighter rule</th></tr></thead>
+        <tbody><tr><td>Context</td><td>45</td><td>50</td><td>47</td></tr><tr><td>Barrier</td><td>52</td><td>42</td><td>50</td></tr></tbody>
+      </table></div>
+      <p><strong>Tighter rule: not adopted.</strong> Against the same short prompt it lowered context and raised barrier agreement, in one run each.</p>
+      <p><strong>AI judge (same model): not reliable.</strong> It approved every original tag, catching 0 of 15 wrong context tags and 0 of 8 wrong barrier tags. Hand checking stays the test.</p>
+      <p style="margin:0;color:var(--mut)">The short prompt is the one the live engine uses, not the original tagging notebook, so the 86.7% and 75% scores do not describe the live engine.</p>
     </div>`);
 
   const good = ['Can only add 4 expenses', 'Rate limiting ruined', 'No benefit. No benefit'];
