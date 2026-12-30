@@ -512,6 +512,11 @@ input[type=range]{
   .bar-meta{text-align:left}
   .tag{float:none;display:inline-block;margin-left:8px}
 }
+tr.golden td,tr.golden.mismatch td{background:#fff1b8}
+tr.mismatch td:first-child{box-shadow:inset 5px 0 0 #b4473a}
+td.differs{color:#a3271b;font-weight:700}
+.gold-pill{display:inline-block;font-size:11px;font-weight:700;background:#f2c94c;color:#3d2e00;border-radius:999px;padding:1px 8px;margin-right:6px}
+.key{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
 </style>
 </head>
 <body>
@@ -796,6 +801,7 @@ input[type=range]{
     </div>
 
     <h3 style="margin-top:26px">All 60 hand-checked items</h3>
+    <p style="margin:0 0 10px;font-size:13.5px"><span class="key" style="background:#fff1b8;border:1px solid #c9a227"></span>Yellow: golden set (first 20 rows) &nbsp;&nbsp; <span class="key" style="background:#f5ebe8;border-left:5px solid #b4473a"></span>Red edge and red labels: human and AI disagree</p>
     <div class="controls-row">
       <label><input type="checkbox" id="onlyDiff" onchange="renderGold()"> Show only disagreements (barrier or context mismatch)</label>
       <span id="goldCount" style="font-size:13px;color:var(--mut);margin-left:auto"></span>
@@ -1206,11 +1212,12 @@ function renderConfusionMatrix() {
 }
 function renderGold() {
   const only = $('onlyDiff').checked;
-  const items = D.G.filter(g => !only || g[1] !== g[2] || g[3] !== g[4]);
+  const items = D.G.map((g, i) => ({g, i})).filter(({g}) => !only || g[1] !== g[2] || g[3] !== g[4]);
   $('goldCount').textContent = `Showing ${items.length} of ${D.G.length} items`;
-  $('gold').innerHTML = items.map(g => {
-    const diff = g[1] !== g[2] || g[3] !== g[4];
-    return `<tr class="${diff?'mismatch':''}"><td>${esc(g[0])}</td><td>${esc(g[1])} / ${esc(g[2])}</td><td>${esc(g[3])} / ${esc(g[4])}</td></tr>`;
+  $('gold').innerHTML = items.map(({g, i}) => {
+    const bd = g[1] !== g[2], cd = g[3] !== g[4], golden = i < 20;
+    const cls = (golden ? 'golden ' : '') + (bd || cd ? 'mismatch' : '');
+    return `<tr class="${cls}"><td>${golden ? '<span class="gold-pill">Golden ' + (i+1) + '</span>' : ''}${esc(g[0])}</td><td class="${bd?'differs':''}">${esc(g[1])} / ${esc(g[2])}</td><td class="${cd?'differs':''}">${esc(g[3])} / ${esc(g[4])}</td></tr>`;
   }).join('');
 }
 
@@ -1263,8 +1270,8 @@ showTab();
   document.querySelector('nav.tabs a[href="#rank"]').insertAdjacentHTML('afterend', '<a href="#research">Research next</a>');
 
   const g = D.G.slice(0, 20);
-  $('check').insertAdjacentHTML('beforeend', `
-    <div class="card alt" style="margin-top:20px">
+  $('check').querySelector('.grid').insertAdjacentHTML('afterend', `
+    <div class="card" style="margin-top:16px;background:#fff1b8;border-color:#c9a227">
       <h3>Golden set: first 20 hand-checked items</h3>
       <p>Barrier ${g.filter(x => x[1] === x[2]).length} of 20, context ${g.filter(x => x[3] === x[4]).length} of 20. The full 60 is the fairer figure.</p>
       <p style="margin:0"><strong>Next improvement (not yet tested):</strong> tag a complaint about limits or price as app only unless it mentions splitting or a group. This could change the shared-expense count for the daily limit.</p>
