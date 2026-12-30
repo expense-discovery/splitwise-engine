@@ -1224,139 +1224,6 @@ function showTab() {
 window.addEventListener('hashchange', showTab);
 
 
-// 11. RUN IT LIVE (CSV column parser + text fallback)
-let runCsvState = null;
-
-function parseCsvTable(raw) {
-  const text = String(raw || '').replace(/^﻿/, '');
-  const rows = [];
-  let row = [], cur = '', inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    const next = text[i + 1];
-    if (inQuotes) {
-      if (ch === '"' && next === '"') { cur += '"'; i++; }
-      else if (ch === '"') { inQuotes = false; }
-      else { cur += ch; }
-    } else {
-      if (ch === '"') { inQuotes = true; }
-      else if (ch === ',') { row.push(cur.trim()); cur = ''; }
-      else if (ch === '\n' || (ch === '\r' && next === '\n')) {
-        if (ch === '\r') i++;
-        row.push(cur.trim());
-        if (row.some(Boolean)) rows.push(row);
-        row = []; cur = '';
-      } else { cur += ch; }
-    }
-  }
-  if (cur.length || row.length) {
-    row.push(cur.trim());
-    if (row.some(Boolean)) rows.push(row);
-  }
-  return rows;
-}
-
-function detectTextColumn(headers, bodyRows) {
-  const hints = ['text','review','comment','feedback','content','body','message','description','summary','quote'];
-  const lowerH = headers.map(h => String(h || '').toLowerCase());
-  for (const hint of hints) {
-    const idx = lowerH.findIndex(h => h === hint || h.includes(hint));
-    if (idx !== -1) return idx;
-  }
-  let bestIdx = 0, bestAvg = -1;
-  for (let c = 0; c < headers.length; c++) {
-    const sample = bodyRows.slice(0, 25).map(r => String(r[c] || ''));
-    const nonNum = sample.filter(v => v && !/^[-+]?\d+(\.\d+)?$/.test(v));
-    const avg = nonNum.length ? nonNum.reduce((s, v) => s + v.length, 0) / nonNum.length : 0;
-    if (avg > bestAvg) { bestAvg = avg; bestIdx = c; }
-  }
-  return bestIdx;
-}
-
-function applyCsvColumn() {
-  if (!runCsvState) return;
-  const colIdx = Number($('runColSelect').value) || 0;
-  const lines = runCsvState.bodyRows
-    .map(r => String(r[colIdx] || '').trim())
-    .filter(Boolean)
-    .slice(0, 60);
-  $('runText').value = lines.join('\n');
-  $('runStatus').textContent = `Loaded ${lines.length} row(s) from column "${runCsvState.headers[colIdx]}" of ${runCsvState.fileName}. Click "Run the engine".`;
-}
-
-function clearRun() {
-  runCsvState = null;
-  $('runText').value = '';
-  $('runFile').value = '';
-  $('runColWrap').style.display = 'none';
-  $('runFileLabel').textContent = '200MB per file \u2022 CSV, XLSX, TXT';
-  $('runStatus').textContent = 'Cleared. Paste comments, one per line, or upload a file.';
-  $('runOut').innerHTML = '<tr><td colspan="3" style="color:var(--mut)">No items tagged yet.</td></tr>';
-}
-
-function handleRunFile(ev) {
-  const f = ev.target.files && ev.target.files[0];
-  if (!f) return;
-  runCsvState = null;
-  $('runColWrap').style.display = 'none';
-  $('runFileLabel').textContent = `${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
-  if (/\.xlsx?$/i.test(f.name)) {
-    $('runStatus').textContent = `Selected ${f.name}. Browser preview reads TXT/CSV directly; save as CSV or use "Open Gemini live app" for Excel files.`;
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = () => {
-    const raw = String(reader.result || '');
-    if (/\.csv$/i.test(f.name)) {
-      const table = parseCsvTable(raw);
-      if (!table.length) {
-        $('runStatus').textContent = `Could not read any rows from ${f.name}.`;
-        return;
-      }
-      const headers = table[0].map((h, i) => h || `Column ${i + 1}`);
-      const bodyRows = table.length > 1 ? table.slice(1) : table;
-      const bestIdx = detectTextColumn(headers, bodyRows);
-      runCsvState = { fileName: f.name, headers, bodyRows };
-      if (headers.length > 1) {
-        $('runColSelect').innerHTML = headers.map((h, i) => `<option value="${i}" ${i === bestIdx ? 'selected' : ''}>${esc(h)}</option>`).join('');
-        $('runColWrap').style.display = 'flex';
-      }
-      const lines = bodyRows.map(r => String(r[bestIdx] || '').trim()).filter(Boolean).slice(0, 60);
-      $('runText').value = lines.join('\n');
-      $('runStatus').textContent = `Loaded ${lines.length} row(s) from ${f.name} (column: ${headers[bestIdx]}). Click "Run the engine".`;
-      return;
-    }
-    const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 60);
-    $('runText').value = lines.join('\n');
-    $('runStatus').textContent = `Loaded ${lines.length} line(s) from ${f.name}. Click "Run the engine".`;
-  };
-  reader.readAsText(f);
-}
-
-function runPreviewTag() {
-  const lines = $('runText').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 60);
-  if (!lines.length) {
-    $('runStatus').textContent = 'Please enter or upload text first (no non-empty lines found).';
-    return;
-  }
-  const rows = lines.map(text => {
-    const low = text.toLowerCase();
-    const ctx = (low.includes('loan') || low.includes('borrow')) ? 'personal_loan'
-      : (low.includes('trip') || low.includes('split') || low.includes('upi') || low.includes('tally') || low.includes('owes') || low.includes('expense') || low.includes('flat bills') || low.includes('share')) ? 'shared_expense'
-      : 'app_only';
-    let bar = 'none';
-    if (/limit|paywall|pro\b|upgrade|3 expenses|4 expenses/.test(low)) bar = 'entry_blocked';
-    else if (/upi|gpay|phonepe|paytm|record|mark.*settled|shows that i owe/.test(low)) bar = 'pay_record_gap';
-    else if (/mismatch|tally|wrong|calculate|doubt|does not match/.test(low)) bar = 'balance_doubt';
-    else if (/excuse|delay|never paid|avoid/.test(low)) bar = 'debtor_delays_or_avoids';
-    else if (/end of the month|month end|trip end/.test(low)) bar = 'waiting_for_cycle';
-    else if (/shy|awkward|embarrass/.test(low)) bar = 'awkward_to_ask';
-    return { text, ctx, bar };
-  });
-  $('runStatus').textContent = `Tagged ${rows.length} item(s) locally (unsaved demo preview).`;
-  $('runOut').innerHTML = rows.map(r => `<tr><td>${esc(r.text)}</td><td><code>${esc(r.ctx)}</code></td><td><code>${esc(r.bar)}</code></td></tr>`).join('');
-}
-
 // Initialize
 initFrictionFilters();
 renderOverview();
@@ -1366,6 +1233,49 @@ renderProfile();
 renderConfusionMatrix();
 renderGold();
 showTab();
+</script>
+<script>
+(function(){
+  $('overview').insertAdjacentHTML('afterbegin', `
+    <div class="card alt" style="margin-bottom:16px">
+      <h3>Why this engine?</h3>
+      <p style="margin:0">Reasons for slow settlement are scattered across app reviews and YouTube comments. Reading them one by one is slow and easy to bias. The engine groups them into barriers and compares them, to decide what to test with real users.</p>
+    </div>`);
+
+  const R2 = {
+    entry_blocked: ['Record an expense when it happens', 'When people hit the limit, do they add later, add elsewhere or give up?'],
+    pay_record_gap: ['Pay once and see the balance cleared', 'How often is money paid but not recorded within 7 days?'],
+    balance_doubt: ['Trust the amount before paying', 'Do people delay paying until a doubtful balance is resolved?'],
+    debtor_delays_or_avoids: ['Get money back without harming the relationship', 'What makes someone in a group delay paying their share?'],
+    waiting_for_cycle: ['Settle once, at a natural closing point', 'Which groups wait for the trip or month to end, and why?']
+  };
+  const rows = D.B.filter(b => R2[b.k]).map(b =>
+    `<tr><td><strong>${esc(b.n)}</strong></td><td>${b.sh}</td><td>${R2[b.k][0]}</td><td>${R2[b.k][1]}</td></tr>`).join('');
+  document.querySelector('main').insertAdjacentHTML('beforeend', `
+    <section id="research">
+      <h2>From themes to research questions</h2>
+      <p class="sub">Needs are hypotheses drawn from the barriers, to be tested with users. Counts are shared-expense items.</p>
+      <div class="wide"><table>
+        <thead><tr><th>Barrier</th><th>Items</th><th>Possible need</th><th>Question for user research</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </section>`);
+  document.querySelector('nav.tabs a[href="#rank"]').insertAdjacentHTML('afterend', '<a href="#research">Research next</a>');
+
+  const g = D.G.slice(0, 20);
+  $('check').insertAdjacentHTML('beforeend', `
+    <div class="card alt" style="margin-top:20px">
+      <h3>Golden set: first 20 hand-checked items</h3>
+      <p>Barrier ${g.filter(x => x[1] === x[2]).length} of 20, context ${g.filter(x => x[3] === x[4]).length} of 20. The full 60 is the fairer figure.</p>
+      <p style="margin:0"><strong>Next improvement (not yet tested):</strong> tag a complaint about limits or price as app only unless it mentions splitting or a group. This could change the shared-expense count for the daily limit.</p>
+    </div>`);
+
+  const good = ['Can only add 4 expenses', 'Rate limiting ruined', 'No benefit. No benefit'];
+  const q = D.B.find(b => b.k === 'entry_blocked').q;
+  q.splice(0, q.length, ...good.map(s => D.G.find(x => x[0].startsWith(s))[0]));
+  renderFrictionMap();
+  showTab();
+})();
 </script>
 </body>
 </html>
